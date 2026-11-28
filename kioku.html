@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>記憶実験室</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&family=Noto+Sans+JP:wght@400;500;700&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+/* Layout: 学籍番号 → 課題タブ → 実験画面＋説明パネル → 結果・みんなの結果。スマホでは1列 */
+:root{
+  --bg:#f5f3ef; --surface:#ffffff; --fg:#26231f; --muted:#69625a; --line:#ddd6cc;
+  --accent:#b4532a; --accent-ink:#ffffff; --sample:#2f5fa8; --comp:#b4532a; --ok:#2f7d5b; --ng:#c0392b;
+  --screen:#22201d; --screen-ink:#f3eee7; --tile:#f8f5f0;
+  --display:"M PLUS Rounded 1c","Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif;
+  --body:"Noto Sans JP","Hiragino Sans","Yu Gothic",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#171513; --surface:#211e1b; --fg:#efe9e1; --muted:#aaa196; --line:#3a352f;
+  --accent:#e58a5c; --accent-ink:#1b1410; --sample:#7aa6ec; --comp:#e58a5c; --ok:#5cbf8f; --ng:#ef7b6b; --screen:#0e0d0c; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#171513; --surface:#211e1b; --fg:#efe9e1; --muted:#aaa196; --line:#3a352f;
+  --accent:#e58a5c; --accent-ink:#1b1410; --sample:#7aa6ec; --comp:#e58a5c; --ok:#5cbf8f; --ng:#ef7b6b; --screen:#0e0d0c; color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15px;line-height:1.7}
+.wrap{max-width:1000px;margin:0 auto;padding-block:20px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:16px}
+h1{font-family:var(--display);font-weight:800;font-size:clamp(26px,4vw,36px);margin:0;line-height:1.25}
+.lead{margin:4px 0 0;color:var(--muted);max-width:66ch}
+.idbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 16px}
+.idbar label{font-family:var(--display);font-weight:700}
+.idbar input{font-family:var(--mono);font-size:18px;padding:8px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--fg);width:12em}
+.idbar .st{font-size:13px;color:var(--muted)}
+.tabs{display:flex;flex-wrap:wrap;gap:6px}
+.tabs button{font-family:var(--display);font-weight:700;font-size:14px;padding:7px 14px;border-radius:999px;border:1.5px solid var(--line);background:var(--surface);color:var(--muted);cursor:pointer}
+.tabs button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.top{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:760px){.top{grid-template-columns:minmax(0,1fr)}}
+.screen{background:var(--screen);color:var(--screen-ink);border-radius:16px;min-height:340px;padding:16px;display:grid;place-items:center;text-align:center;position:relative}
+.screen .bar{position:absolute;top:10px;left:16px;right:16px;display:flex;justify-content:space-between;font-family:var(--mono);font-size:13px;opacity:.75}
+.big{font-family:var(--display);font-weight:800;font-size:clamp(22px,5vw,30px)}
+.small{font-size:14px;opacity:.85}
+.pat{display:inline-block;padding:8px;border-radius:12px;background:var(--tile);border:4px solid transparent;cursor:pointer}
+.pat svg{display:block;width:clamp(84px,22vw,120px);height:auto}
+.pat.sample{border-color:var(--sample)}
+.pat.comp{border-color:var(--comp)}
+.pat:focus-visible{outline:3px solid var(--screen-ink);outline-offset:3px}
+.choices{display:flex;gap:clamp(12px,4vw,28px);justify-content:center;flex-wrap:wrap}
+.cue{width:120px;height:120px;display:grid;place-items:center}
+.cue i{display:block;background:var(--screen-ink);border-radius:4px}
+.fb{font-family:var(--display);font-weight:800;font-size:28px}
+.fb.ok{color:#7fd6a6}.fb.ng{color:#ff9b8c}
+.map{display:grid;gap:12px;justify-items:center}
+.maprow{display:flex;align-items:center;gap:12px}
+.maprow .arr{font-size:26px;font-weight:800}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px;display:grid;gap:12px;min-width:0}
+.panel h2{font-family:var(--display);font-size:20px;margin:0}
+.panel p{margin:0}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.stat{background:var(--bg);border-radius:10px;padding:8px 12px}
+.stat b{display:block;font-family:var(--mono);font-size:24px;font-variant-numeric:tabular-nums}
+.stat span{font-size:12px;color:var(--muted)}
+.verdict{border-left:4px solid var(--accent);padding:8px 12px;background:var(--bg);border-radius:0 10px 10px 0;font-weight:700}
+.btns{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button.act{font-family:var(--display);font-weight:700;font-size:15px;border-radius:10px;padding:9px 16px;border:2px solid var(--accent);background:var(--surface);color:var(--accent);cursor:pointer}
+button.act.primary{background:var(--accent);color:var(--accent-ink)}
+button.act:disabled{opacity:.4;cursor:not-allowed}
+button:focus-visible,input:focus-visible{outline:3px solid var(--fg);outline-offset:2px}
+.radios{display:grid;gap:6px}
+.radios label{display:flex;gap:8px;align-items:center;background:var(--bg);border-radius:10px;padding:8px 10px;cursor:pointer}
+.note{font-size:12px;color:var(--muted)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 14px 10px;min-width:0}
+.card h3{font-family:var(--display);font-size:16px;margin:0}
+.card .sub{font-size:13px;color:var(--muted);margin:0 0 4px}
+.card svg{display:block;width:100%;max-width:620px;height:auto;margin:0 auto}
+.q{background:var(--surface);border:2px solid var(--accent);border-radius:14px;padding:16px 18px}
+.q h2{font-family:var(--display);font-size:18px;margin:0 0 6px}
+.q ol{margin:0;padding-left:1.4em;display:grid;gap:6px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>記憶実験室</h1>
+    <p class="lead">第8回で学んだハトの記憶の実験を，自分で体験します。「あなたはどちらの符号化？」と「志向性忘却」の2つです。結果はMoodleに入力し，送信するとクラスみんなの結果も見られます。</p>
+  </header>
+
+  <section class="idbar">
+    <label for="sid">学籍番号</label>
+    <input id="sid" autocomplete="off" inputmode="latin" placeholder="例：e125001">
+    <span class="st" id="sidst">最初に入力してください</span>
+  </section>
+
+  <nav class="tabs" id="tabs" aria-label="課題"></nav>
+
+  <section class="top">
+    <div class="screen" id="screen" aria-live="polite"></div>
+    <div class="panel" id="panel"></div>
+  </section>
+
+  <section class="card">
+    <h3 id="clTitle">みんなの結果</h3>
+    <p class="sub" id="clSub">結果を送信すると，クラスみんなの結果（学籍番号は表示されません）が見られます。</p>
+    <svg id="cl" viewBox="0 0 520 300"></svg>
+    <div class="btns"><button class="act" id="clBtn">みんなの結果を更新</button><span class="note" id="clMsg"></span></div>
+  </section>
+
+  <section class="q" id="moodle"></section>
+  <p class="note">符号化の課題は，ハトの研究（見本刺激が似ているときと比較刺激が似ているときの成績の比較）をもとにしています。志向性忘却の課題は，授業で紹介した「覚えてね試行・忘れてね試行・テスト試行」の手続きをもとにしています。</p>
+</div>
+
+<script>
+(function(){
+/* ====== 先生用の設定：Google Apps Script のウェブアプリURLをここに入れる ====== */
+const ENDPOINT = 'https://script.google.com/macros/s/AKfycbwJ7yUdoYbOhquIz9hZlDS46SeCqZwYgYUrtve3trLrpMBW2rmkaMKxReT60J6YdQeu/exec';
+/* ========================================================================== */
+
+const $=id=>document.getElementById(id);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+
+/* ---- 学籍番号 ---- */
+const SID_RE=/^(e\d{6}|\d{7}|r\d{6})$/i;
+function sid(){return $('sid').value.trim().toLowerCase()}
+function sidOk(){return SID_RE.test(sid())}
+$('sid').value=store.get('kioku_sid')||'';
+function sidStatus(){if(sidOk()){$('sidst').textContent='OK：この学籍番号で記録します';store.set('kioku_sid',sid())}else $('sidst').textContent=$('sid').value?'形式を確認してください（例：e125001）':'最初に入力してください';render()}
+$('sid').addEventListener('input',sidStatus);
+
+/* ---- 模様（4×4） ---- */
+const N=16;
+const rand=()=>{let p;do{p=Array.from({length:N},()=>Math.random()<.5?1:0)}while(p.reduce((a,b)=>a+b,0)<6||p.reduce((a,b)=>a+b,0)>10);return p};
+const flip=(p,k)=>{const q=p.slice();shuffle([...Array(N).keys()]).slice(0,k).forEach(i=>q[i]=1-q[i]);return q};
+const dist=(a,b)=>a.reduce((s,v,i)=>s+(v!==b[i]),0);
+function far(p,min){let q;do{q=rand()}while(dist(p,q)<min);return q}
+function near(p,k){let q;do{q=flip(p,k)}while(dist(p,q)!==k);return q}
+function pat(p,cls,attrs=''){const col=cls==='sample'?'var(--sample)':'var(--comp)';let s=`<svg viewBox="0 0 100 100" aria-hidden="true">`;p.forEach((v,i)=>{s+=`<rect x="${4+(i%4)*23.5}" y="${4+Math.floor(i/4)*23.5}" width="21" height="21" rx="2" fill="${v?col:'#e4ddd2'}"/>`});return `<button class="pat ${cls}" ${attrs}>${s}</svg></button>`}
+
+/* ---- 状態 ---- */
+const S={tab:'code',code:null,df:null,running:false};
+const TABS={code:'あなたはどちらの符号化？',df:'志向性忘却（見本合わせ特殊ver.）'};
+function renderTabs(){$('tabs').innerHTML='';Object.entries(TABS).forEach(([k,v])=>{const b=document.createElement('button');b.textContent=v;b.setAttribute('aria-pressed',k===S.tab);b.onclick=()=>{if(S.running)return;S.tab=k;render();loadClass()};$('tabs').appendChild(b)})}
+function screen(h){$('screen').innerHTML=h}
+function panel(h){$('panel').innerHTML=h}
+const pct=x=>x==null?'–':Math.round(x*100)+'%';
+
+/* ====== 課題1：どちらの符号化？ ====== */
+const CODE_TEST=16, CODE_PRAC=6, CODE_DELAY=4000;
+function makeBlock(kind){let s1,s2,c1,c2;
+  if(kind==='A'){s1=rand();s2=near(s1,2);c1=rand();c2=far(c1,9)}
+  else{s1=rand();s2=far(s1,9);c1=rand();c2=near(c1,2)}
+  return{kind,s:[s1,s2],c:[c1,c2],prac:[],test:[]}}
+const KIND={A:'ブロックA：見本が似ている',B:'ブロックB：比較が似ている'};
+
+function renderCode(){const C=S.code;
+  if(!C||C.phase==='intro'){
+    screen(`<div><div class="big">あなたはどちらの符号化？</div><p class="small">見本の模様を見て，少し時間がたってから，<br>対応する答えの模様を選びます</p></div>`);
+    panel(`<h2>やり方</h2><p>はじめに「見本 → 答え」の<b>対応表</b>を覚えます。そのあと，見本（青い枠）が出たら覚えておき，<b>4秒後</b>に出てくる2つの答え（オレンジの枠）から，対応するほうを選びます。</p>
+    <p>ブロックは2つあります。それぞれ練習${CODE_PRAC}回のあと，本番${CODE_TEST}回です（全部で5分くらい）。</p>
+    <div class="btns"><button class="act primary" id="go" ${sidOk()?'':'disabled'}>はじめる</button>${sidOk()?'':'<span class="note">学籍番号を入力するとはじめられます</span>'}</div>`);
+    const g=$('go');if(g)g.onclick=()=>{S.code={phase:'run',order:shuffle(['A','B']),blocks:{},cur:0,report:null,sent:false};runCode()};return}
+  if(C.phase==='report'){
+    screen(`<div><div class="big">おつかれさまでした！</div><p class="small">結果の前に，ひとつ質問です</p></div>`);
+    panel(`<h2>どうやって覚えていましたか？</h2><div class="radios">
+      <label><input type="radio" name="rep" value="見本の模様を覚えていた">見本の模様そのものを覚えていた</label>
+      <label><input type="radio" name="rep" value="選ぶ答えを覚えていた">見本を見たら，選ぶ答えのほうを覚えていた</label>
+      <label><input type="radio" name="rep" value="わからない">わからない・両方</label></div>
+      <div class="btns"><button class="act primary" id="seeRes" disabled>結果を見る</button></div>`);
+    document.querySelectorAll('input[name=rep]').forEach(r=>r.onchange=()=>{C.report=r.value;$('seeRes').disabled=false});
+    $('seeRes').onclick=()=>{C.phase='done';render()};return}
+  if(C.phase==='done'){const a=acc(C.blocks.A.test),b=acc(C.blocks.B.test);C.a=a;C.b=b;C.type=a<b-.1?'回顧的符号化':b<a-.1?'予見的符号化':'どちらともいえない';
+    const why={回顧的符号化:'見本が似ていると成績が下がりました。見本の模様をそのまま覚えていた（回顧的符号化）と考えられます。',予見的符号化:'比較が似ていると成績が下がりました。見本を見た時点で，選ぶ答えに変えて覚えていた（予見的符号化）と考えられます。','どちらともいえない':'2つのブロックの成績の差が小さく（10ポイント未満），どちらともいえません。'}[C.type];
+    screen(`<div><div class="big">あなたは<br>「${C.type}」タイプ？</div></div>`);
+    panel(`<h2>結果</h2><div class="stats"><div class="stat"><b>${pct(a)}</b><span>A：見本が似ている</span></div><div class="stat"><b>${pct(b)}</b><span>B：比較が似ている</span></div></div>
+      <div class="verdict">${why}</div><p class="note">あなたの答え：「${C.report}」／学籍番号：${sid()}</p>
+      <div class="btns"><button class="act primary" id="send" ${C.sent?'disabled':''}>${C.sent?'送信しました':'結果を送信する'}</button><span class="note" id="sendMsg"></span></div>
+      <div class="btns"><button class="act" id="again">もう一度やる</button></div>`);
+    $('send').onclick=()=>send({task:'code',a:Math.round(a*100),b:Math.round(b*100),type:C.type,report:C.report,order:C.order.join('')},C);
+    $('again').onclick=()=>{S.code=null;render()};return}
+}
+const acc=a=>a.length?a.filter(x=>x).length/a.length:null;
+
+async function runCode(){S.running=true;const C=S.code;
+  for(let bi=0;bi<2;bi++){const kind=C.order[bi];const B=makeBlock(kind);C.blocks[kind]=B;
+    await study(B,bi);
+    for(let i=0;i<CODE_PRAC;i++)B.prac.push(await codeTrial(B,i%2===0?0:1,0,true,`練習 ${i+1}/${CODE_PRAC}`,bi));
+    screen(`<div><div class="big">本番スタート</div><p class="small">見本のあと<b>4秒</b>まってから答えが出ます</p></div>`);panel(`<h2>${bi+1}つ目のブロック：本番</h2><p>対応表はもう出ません。がんばって！</p>`);await sleep(1800);
+    const order=shuffle(Array.from({length:CODE_TEST},(_,i)=>i%2));
+    for(let i=0;i<CODE_TEST;i++)B.test.push(await codeTrial(B,order[i],CODE_DELAY,false,`本番 ${i+1}/${CODE_TEST}`,bi));
+  }
+  S.running=false;C.phase='report';render()}
+
+function study(B,bi){return new Promise(res=>{
+  screen(`<div class="map"><div class="small">見本（青） → 答え（オレンジ）</div>${[0,1].map(i=>`<div class="maprow">${pat(B.s[i],'sample','tabindex="-1"')}<span class="arr">→</span>${pat(B.c[i],'comp','tabindex="-1"')}</div>`).join('')}</div>`);
+  panel(`<h2>${bi+1}つ目のブロック：対応表を覚えよう</h2><p>この2つの組み合わせを覚えてください。覚えたら「練習へ」を押します。練習では，まちがえると正しい答えが表示されます。</p><div class="btns"><button class="act primary" id="ok" disabled>練習へ</button><span class="note" id="cd">5</span></div>`);
+  let t=5;const iv=setInterval(()=>{t--;const cd=$('cd');if(cd)cd.textContent=t>0?t:'';if(t<=0){clearInterval(iv);$('ok').disabled=false}},1000);
+  $('ok').onclick=()=>res()})}
+
+function codeTrial(B,si,delay,prac,label,bi){return new Promise(async res=>{
+  panel(`<h2>${bi+1}つ目のブロック</h2><p>${prac?'練習中：まちがえると正しい答えが出ます':'本番：見本を覚えて，4秒後に答えを選ぼう'}</p>`);
+  const bar=`<div class="bar"><span>${label}</span><span></span></div>`;
+  screen(`${bar}<div><p class="small">見本をよく見て，覚えたらタップ</p>${pat(B.s[si],'sample','id="smp"')}</div>`);
+  await new Promise(r=>$('smp').onclick=r);
+  if(delay){screen(`${bar}<div class="small">…</div>`);await sleep(delay)}
+  const opts=shuffle([0,1]);
+  screen(`${bar}<div><p class="small">対応する答えはどっち？</p><div class="choices">${opts.map(o=>pat(B.c[o],'comp',`data-o="${o}"`)).join('')}</div></div>`);
+  const pick=await new Promise(r=>document.querySelectorAll('#screen .choices .pat').forEach(b=>b.onclick=()=>r(+b.dataset.o)));
+  const ok=pick===si;
+  if(ok)screen(`${bar}<div class="fb ok">○ 正解</div>`);
+  else screen(`${bar}<div><div class="fb ng">× ちがいます</div>${prac?`<p class="small">正しい答え</p>${pat(B.c[si],'comp','tabindex="-1"')}`:''}</div>`);
+  await sleep(ok?600:(prac?1800:900));screen(bar);await sleep(400);res(ok)})}
+
+/* ====== 課題2：志向性忘却 ====== */
+const DF_N={R:16,F:8,P:6}, DF_DELAY=4000;
+function renderDf(){const D=S.df;
+  if(!D||D.phase==='intro'){
+    screen(`<div><div class="big">見本合わせ・特殊ver.</div><div class="choices" style="margin-top:10px"><div><div class="cue"><i style="width:16px;height:96px"></i></div><p class="small">縦線＝覚えてね</p></div><div><div class="cue"><i style="width:96px;height:16px"></i></div><p class="small">横線＝忘れてね</p></div></div></div>`);
+    panel(`<h2>やり方</h2><p>見本の模様を見たあと，4秒間「合図」が出ます。</p>
+      <p><b>縦線（覚えてね）</b>のあとは，3つの模様から見本と同じものを選ぶテストがあります。</p>
+      <p><b>横線（忘れてね）</b>のあとはテストはありません。覚えておかなくて大丈夫です。</p>
+      <p>全部で${DF_N.R+DF_N.F+DF_N.P}回です（3分くらい）。</p>
+      <div class="btns"><button class="act primary" id="go" ${sidOk()?'':'disabled'}>はじめる</button>${sidOk()?'':'<span class="note">学籍番号を入力するとはじめられます</span>'}</div>`);
+    const g=$('go');if(g)g.onclick=()=>{S.df={phase:'run',R:[],P:[],sent:false};runDf()};return}
+  if(D.phase==='done'){const r=acc(D.R),p=acc(D.P);D.a=r;D.b=p;
+    screen(`<div><div class="big">おつかれさまでした！</div><p class="small">「忘れてね」のあとに，じつは${DF_N.P}回だけ<br>抜き打ちテスト（テスト試行）がありました</p></div>`);
+    panel(`<h2>結果</h2><div class="stats"><div class="stat"><b>${pct(r)}</b><span>覚えてね試行の正答率</span></div><div class="stat"><b>${pct(p)}</b><span>テスト試行（忘れてね→抜き打ち）の正答率</span></div></div>
+      <div class="verdict">${p<r-.1?'「忘れてね」の合図のあとは成績が下がりました。合図を見て，覚えておくこと（リハーサル）をやめていたのかもしれません。':'2つの成績にあまり差がありませんでした。「忘れてね」のあとも覚えていたのかもしれません。'}</div>
+      <p class="note">あてずっぽうで当たる確率は33%です。学籍番号：${sid()}</p>
+      <div class="btns"><button class="act primary" id="send" ${D.sent?'disabled':''}>${D.sent?'送信しました':'結果を送信する'}</button><span class="note" id="sendMsg"></span></div>
+      <div class="btns"><button class="act" id="again">もう一度やる</button></div>`);
+    $('send').onclick=()=>send({task:'df',a:Math.round(r*100),b:Math.round(p*100),type:'',report:'',order:''},D);
+    $('again').onclick=()=>{S.df=null;render()};return}
+}
+async function runDf(){S.running=true;const D=S.df;
+  const first=shuffle([...Array(4).fill('R'),...Array(2).fill('F')]);
+  const rest=shuffle([...Array(DF_N.R-4).fill('R'),...Array(DF_N.F-2).fill('F'),...Array(DF_N.P).fill('P')]);
+  const seq=[...first,...rest];
+  for(let i=0;i<seq.length;i++){const t=seq[i];const ok=await dfTrial(t,`${i+1}/${seq.length}`);if(t==='R')D.R.push(ok);if(t==='P')D.P.push(ok)}
+  S.running=false;D.phase='done';render()}
+function dfTrial(type,label){return new Promise(async res=>{
+  panel(`<h2>志向性忘却</h2><p>縦線＝覚えてね（テストあり）<br>横線＝忘れてね（テストなし）</p>`);
+  const bar=`<div class="bar"><span>${label}</span><span></span></div>`;const p=rand();
+  screen(`${bar}<div><p class="small">見本をよく見て，覚えたらタップ</p>${pat(p,'sample','id="smp"')}</div>`);
+  await new Promise(r=>$('smp').onclick=r);
+  const remember=type==='R';
+  screen(`${bar}<div><div class="cue" style="margin:auto">${remember?'<i style="width:16px;height:96px"></i>':'<i style="width:96px;height:16px"></i>'}</div><p class="small">${remember?'覚えてね':'忘れてね'}</p></div>`);
+  await sleep(DF_DELAY);
+  if(type==='F'){screen(`${bar}<div class="small">テストはありません</div>`);await sleep(900);screen(bar);await sleep(400);return res(null)}
+  const opts=shuffle([{p,ok:true},{p:near(p,3),ok:false},{p:near(p,3),ok:false}]);
+  screen(`${bar}<div><p class="small">${type==='P'?'<b>抜き打ちテスト！</b> ':''}見本と同じ模様はどれ？</p><div class="choices">${opts.map((o,i)=>pat(o.p,'sample',`data-i="${i}"`)).join('')}</div></div>`);
+  const i=await new Promise(r=>document.querySelectorAll('#screen .choices .pat').forEach(b=>b.onclick=()=>r(+b.dataset.i)));
+  const ok=opts[i].ok;screen(`${bar}<div class="fb ${ok?'ok':'ng'}">${ok?'○ 正解':'× ちがいます'}</div>`);await sleep(700);screen(bar);await sleep(400);res(ok)})}
+
+/* ====== 送信・みんなの結果 ====== */
+async function send(data,holder){const m=$('sendMsg');
+  if(!ENDPOINT){m.textContent='送信先が設定されていません。結果をMoodleに入力してください。';return}
+  if(!sidOk()){m.textContent='学籍番号を確認してください';return}
+  $('send').disabled=true;m.textContent='送信中…';
+  try{await fetch(ENDPOINT,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({sid:sid(),...data})});
+    holder.sent=true;$('send').textContent='送信しました';m.textContent=`学籍番号 ${sid()} で送信しました`;setTimeout(loadClass,1500)}
+  catch(e){$('send').disabled=false;m.textContent='送信できませんでした。通信を確認して，もう一度押してください。'}}
+
+let classData={code:null,df:null};
+async function loadClass(){const msg=$('clMsg');
+  if(!ENDPOINT){msg.textContent='（送信先が未設定のため，みんなの結果は表示されません）';drawClass();return}
+  msg.textContent='読み込み中…';
+  try{const r=await fetch(ENDPOINT+'?task='+S.tab);classData[S.tab]=await r.json();msg.textContent=`${classData[S.tab].length}人分`}
+  catch(e){msg.textContent='読み込めませんでした'}
+  drawClass()}
+$('clBtn').onclick=loadClass;
+
+function drawClass(){const svg=$('cl'),W=520,H=300,L=56,R=16,T=16,B=48;const d=classData[S.tab]||[];
+  const X=v=>L+v/100*(W-L-R),Y=v=>H-B-v/100*(H-T-B);let s='';
+  for(let v=0;v<=100;v+=25)s+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L-8}" y="${Y(v)+5}" text-anchor="end" font-size="14" fill="var(--muted)" font-family="var(--mono)">${v}%</text>`;
+  if(S.tab==='code'){$('clTitle').textContent='みんなの結果：A と B の正答率';$('clSub').textContent='点ひとつが1人。斜めの線より下＝Bのほうが低い（予見的），上＝Aのほうが低い（回顧的）。オレンジの◆があなたです。';
+    for(let v=0;v<=100;v+=25)s+=`<text x="${X(v)}" y="${H-B+20}" text-anchor="middle" font-size="14" fill="var(--muted)" font-family="var(--mono)">${v}%</text>`;
+    s+=`<line x1="${X(0)}" y1="${Y(0)}" x2="${X(100)}" y2="${Y(100)}" stroke="var(--muted)" stroke-dasharray="5 4"/>`;
+    s+=`<text x="${(L+W-R)/2}" y="${H-6}" text-anchor="middle" font-size="14" fill="var(--muted)">A：見本が似ている</text><text x="14" y="${(T+H-B)/2}" text-anchor="middle" font-size="14" fill="var(--muted)" transform="rotate(-90 14 ${(T+H-B)/2})">B：比較が似ている</text>`;
+    d.forEach(p=>s+=`<circle cx="${X(+p.a)}" cy="${Y(+p.b)}" r="6" fill="var(--sample)" fill-opacity=".55"/>`);
+    const c={回顧的符号化:0,予見的符号化:0,'どちらともいえない':0};d.forEach(p=>{if(p.type in c)c[p.type]++});
+    if(d.length)s+=`<text x="${L+8}" y="${T+16}" font-size="14" fill="var(--fg)">回顧的 ${c['回顧的符号化']}人・予見的 ${c['予見的符号化']}人・どちらとも ${c['どちらともいえない']}人</text>`;
+    const me=S.code&&S.code.phase==='done'?S.code:null;if(me){const x=X(me.a*100),y=Y(me.b*100);s+=`<polygon points="${x},${y-9} ${x+9},${y} ${x},${y+9} ${x-9},${y}" fill="var(--accent)"/>`}}
+  else{$('clTitle').textContent='みんなの結果：覚えてね試行とテスト試行';$('clSub').textContent='点ひとつが1人，横線がクラスの平均。オレンジの◆があなたです。';
+    const cols=[['a','覚えてね試行',X(28)],['b','テスト試行',X(72)]];
+    cols.forEach(([k,lab,cx])=>{s+=`<text x="${cx}" y="${H-B+22}" text-anchor="middle" font-size="15" fill="var(--fg)">${lab}</text>`;
+      d.forEach((p,i)=>s+=`<circle cx="${cx-40+((i*37)%80)}" cy="${Y(+p[k])}" r="5" fill="var(--sample)" fill-opacity=".5"/>`);
+      if(d.length){const m=d.reduce((x,p)=>x+(+p[k]),0)/d.length;s+=`<line x1="${cx-60}" x2="${cx+60}" y1="${Y(m)}" y2="${Y(m)}" stroke="var(--fg)" stroke-width="3"/><text x="${cx+64}" y="${Y(m)+5}" font-size="14" fill="var(--fg)" font-family="var(--mono)">${Math.round(m)}%</text>`}});
+    const me=S.df&&S.df.phase==='done'?S.df:null;if(me)[[me.a,X(28)],[me.b,X(72)]].forEach(([v,cx])=>{const y=Y(v*100);s+=`<polygon points="${cx},${y-9} ${cx+9},${y} ${cx},${y+9} ${cx-9},${y}" fill="var(--accent)"/>`})}
+  if(!d.length)s+=`<text x="${W-R-8}" y="${T+16}" text-anchor="end" font-size="15" fill="var(--muted)">まだ結果がありません</text>`;
+  svg.innerHTML=s}
+
+function renderMoodle(){$('moodle').innerHTML=S.tab==='code'
+  ?`<h2>Moodleで答えよう</h2><ol><li>あなたの「A：見本が似ている」と「B：比較が似ている」の正答率を入力してください。</li><li>あなたは回顧的符号化と予見的符号化のどちらのタイプでしたか？ 実際にどうやって覚えていたかとあわせて答えてください。</li></ol>`
+  :`<h2>Moodleで答えよう</h2><ol><li>あなたの「覚えてね試行」と「テスト試行」の正答率を入力してください。</li><li>2つの成績に差はありましたか？ リハーサルということばを使って，その理由を説明してください。</li></ol>`}
+
+function render(){renderTabs();if(!S.running){S.tab==='code'?renderCode():renderDf()}renderMoodle();drawClass()}
+sidStatus();loadClass();
+})();
+</script>
+</body>
+</html>
