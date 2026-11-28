@@ -69,6 +69,10 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--fg);outline-off
 .radios{display:grid;gap:6px}
 .radios label{display:flex;gap:8px;align-items:center;background:var(--bg);border-radius:10px;padding:8px 10px;cursor:pointer}
 .note{font-size:12px;color:var(--muted)}
+.prog{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.prog span{font-size:12px;line-height:1.35;text-align:center;padding:5px 2px;border-radius:8px;background:var(--bg);color:var(--muted)}
+.prog span.now{background:var(--accent);color:var(--accent-ink);font-weight:700}
+.prog span.done{background:var(--line);color:var(--fg)}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 14px 10px;min-width:0}
 .card h3{font-family:var(--display);font-size:16px;margin:0}
 .card .sub{font-size:13px;color:var(--muted);margin:0 0 4px}
@@ -147,32 +151,36 @@ const pct=x=>x==null?'–':Math.round(x*100)+'%';
 
 /* ====== 課題1：どちらの符号化？ ====== */
 const CODE_TEST=8, CODE_PRAC=4, CODE_DELAY=2000;
-function makeBlock(kind){let s1,s2,c1,c2;
-  if(kind==='A'){s1=rand();s2=near(s1,2);c1=rand();c2=far(c1,6)}
-  else{s1=rand();s2=far(s1,6);c1=rand();c2=near(c1,2)}
-  return{kind,s:[s1,s2],c:[c1,c2],prac:[],test:[]}}
+function makeBlock(kind){const h=Math.floor(Math.random()*360),o=Math.floor(Math.random()*180);let s,c;
+  if(kind==='A'){s=[h,h+30];c=[o,o+90]}
+  else{s=[h,h+150];c=[o,o+25]}
+  return{kind,s,c,prac:[],test:[]}}
 const KIND={A:'ブロックA：見本が似ている',B:'ブロックB：比較が似ている'};
+function hueKey(h,attrs){return `<button class="pat sample" ${attrs}><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44" fill="hsl(${h},78%,52%)"/></svg></button>`}
+function lineKey(d,attrs){return `<button class="pat comp" ${attrs}><svg viewBox="0 0 100 100" aria-hidden="true"><rect x="2" y="2" width="96" height="96" rx="10" fill="#f8f5f0"/><rect x="44" y="10" width="12" height="80" rx="3" fill="#26231f" transform="rotate(${d} 50 50)"/></svg></button>`}
+function prog(bi,st){const items=[['ブロック1','練習'],['ブロック1','本番'],['ブロック2','練習'],['ブロック2','本番']];const cur=bi*2+(st==='test'?1:0);
+  return `<div class="prog">${items.map((x,i)=>`<span class="${i<cur?'done':i===cur?'now':''}">${x[0]}<br>${x[1]}</span>`).join('')}</div>`}
 
 function renderCode(){const C=S.code;
   if(!C||C.phase==='intro'){
-    screen(`<div><div class="big">あなたはどちらの符号化？</div><p class="small">見本の模様を見て，少し時間がたってから，<br>対応する答えの模様を選びます</p></div>`);
-    panel(`<h2>やり方</h2><p>はじめに「見本 → 答え」の<b>対応表</b>を覚えます。そのあと，見本（青い枠）が出たら覚えておき，<b>2秒後</b>に出てくる2つの答え（オレンジの枠）から，対応するほうを選びます。</p>
-    <p>ブロックは2つあります。それぞれ練習${CODE_PRAC}回のあと，本番${CODE_TEST}回です（全部で3分くらい）。</p>
+    screen(`<div><div class="big">あなたはどちらの符号化？</div><p class="small">見本の「色」を見て，少し時間がたってから，<br>対応する答えの「線の向き」を選びます</p></div>`);
+    panel(`<h2>やり方</h2><p>はじめに「見本 → 答え」の<b>対応表</b>を覚えます。そのあと，見本（色の丸）が出たら覚えておき，<b>2秒後</b>に出てくる2つの答え（線の向き）から，対応するほうを選びます。ハトの実験と同じように，見本と答えは<b>ちがう種類</b>の刺激です。</p>
+    <p>ブロックは<b>2つ</b>あります。それぞれ「対応表 → 練習${CODE_PRAC}回 → 本番${CODE_TEST}回」です（全部で3分くらい）。</p>
     <div class="btns"><button class="act primary" id="go" ${sidOk()?'':'disabled'}>はじめる</button>${sidOk()?'':'<span class="note">学籍番号を入力するとはじめられます</span>'}</div>`);
     const g=$('go');if(g)g.onclick=()=>{S.code={phase:'run',order:shuffle(['A','B']),blocks:{},cur:0,report:null,sent:false};runCode()};return}
   if(C.phase==='report'){
     screen(`<div><div class="big">おつかれさまでした！</div><p class="small">結果の前に，ひとつ質問です</p></div>`);
     panel(`<h2>どうやって覚えていましたか？</h2><div class="radios">
-      <label><input type="radio" name="rep" value="見本の模様を覚えていた">見本の模様そのものを覚えていた</label>
+      <label><input type="radio" name="rep" value="見本の色を覚えていた">見本の色そのものを覚えていた</label>
       <label><input type="radio" name="rep" value="選ぶ答えを覚えていた">見本を見たら，選ぶ答えのほうを覚えていた</label>
       <label><input type="radio" name="rep" value="わからない">わからない・両方</label></div>
       <div class="btns"><button class="act primary" id="seeRes" disabled>結果を見る</button></div>`);
     document.querySelectorAll('input[name=rep]').forEach(r=>r.onchange=()=>{C.report=r.value;$('seeRes').disabled=false});
     $('seeRes').onclick=()=>{C.phase='done';render()};return}
   if(C.phase==='done'){const a=acc(C.blocks.A.test),b=acc(C.blocks.B.test);C.a=a;C.b=b;C.type=a<b-.1?'回顧的符号化':b<a-.1?'予見的符号化':'どちらともいえない';
-    const why={回顧的符号化:'見本が似ていると成績が下がりました。見本の模様をそのまま覚えていた（回顧的符号化）と考えられます。',予見的符号化:'比較が似ていると成績が下がりました。見本を見た時点で，選ぶ答えに変えて覚えていた（予見的符号化）と考えられます。','どちらともいえない':'2つのブロックの成績の差が小さく（10ポイント未満），どちらともいえません。'}[C.type];
+    const why={回顧的符号化:'見本が似ていると成績が下がりました。見本の色をそのまま覚えていた（回顧的符号化）と考えられます。',予見的符号化:'比較が似ていると成績が下がりました。見本を見た時点で，選ぶ答えに変えて覚えていた（予見的符号化）と考えられます。','どちらともいえない':'2つのブロックの成績の差が小さく（10ポイント未満），どちらともいえません。'}[C.type];
     screen(`<div><div class="big">あなたは<br>「${C.type}」タイプ？</div></div>`);
-    panel(`<h2>結果</h2><div class="stats"><div class="stat"><b>${pct(a)}</b><span>A：見本が似ている</span></div><div class="stat"><b>${pct(b)}</b><span>B：比較が似ている</span></div></div>
+    panel(`<h2>結果</h2><div class="stats"><div class="stat"><b>${pct(a)}</b><span>A：見本が似ている（色が近い）</span></div><div class="stat"><b>${pct(b)}</b><span>B：比較が似ている（線の向きが近い）</span></div></div>
       <div class="verdict">${why}</div><p class="note">あなたの答え：「${C.report}」／学籍番号：${sid()}</p>
       <div class="btns"><button class="act primary" id="send" ${C.sent?'disabled':''}>${C.sent?'送信しました':'結果を送信する'}</button><span class="note" id="sendMsg"></span></div>
       <div class="btns"><button class="act" id="again">もう一度やる</button></div>`);
@@ -183,32 +191,34 @@ const acc=a=>a.length?a.filter(x=>x).length/a.length:null;
 
 async function runCode(){S.running=true;const C=S.code;
   for(let bi=0;bi<2;bi++){const kind=C.order[bi];const B=makeBlock(kind);C.blocks[kind]=B;
+    if(bi===1){screen(`<div><div class="big">ブロック1 おわり！</div><p class="small">次はブロック2（2つ目・最後）です。<br>新しい対応表を覚えます</p></div>`);
+      panel(`<h2>ブロック 1 / 2 おわり</h2>${prog(1,'prac')}<div class="btns"><button class="act primary" id="nextB">ブロック2へ</button></div>`);await new Promise(r=>$('nextB').onclick=r)}
     await study(B,bi);
-    for(let i=0;i<CODE_PRAC;i++)B.prac.push(await codeTrial(B,i%2===0?0:1,0,true,`練習 ${i+1}/${CODE_PRAC}`,bi));
-    screen(`<div><div class="big">本番スタート</div><p class="small">見本のあと<b>2秒</b>まってから答えが出ます</p></div>`);panel(`<h2>${bi+1}つ目のブロック：本番</h2><p>対応表はもう出ません。がんばって！</p>`);await sleep(1800);
+    for(let i=0;i<CODE_PRAC;i++)B.prac.push(await codeTrial(B,i%2===0?0:1,0,true,`ブロック ${bi+1}/2｜練習 ${i+1}/${CODE_PRAC}`,bi));
+    screen(`<div><div class="big">ブロック${bi+1}：本番スタート</div><p class="small">見本のあと<b>2秒</b>まってから答えが出ます</p></div>`);panel(`<h2>ブロック ${bi+1} / 2：本番</h2>${prog(bi,'test')}<p>対応表はもう出ません。がんばって！</p>`);await sleep(1800);
     const order=shuffle(Array.from({length:CODE_TEST},(_,i)=>i%2));
-    for(let i=0;i<CODE_TEST;i++)B.test.push(await codeTrial(B,order[i],CODE_DELAY,false,`本番 ${i+1}/${CODE_TEST}`,bi));
+    for(let i=0;i<CODE_TEST;i++)B.test.push(await codeTrial(B,order[i],CODE_DELAY,false,`ブロック ${bi+1}/2｜本番 ${i+1}/${CODE_TEST}`,bi));
   }
   S.running=false;C.phase='report';render()}
 
 function study(B,bi){return new Promise(res=>{
-  screen(`<div class="map"><div class="small">見本（青） → 答え（オレンジ）</div>${[0,1].map(i=>`<div class="maprow">${pat(B.s[i],'sample','tabindex="-1"')}<span class="arr">→</span>${pat(B.c[i],'comp','tabindex="-1"')}</div>`).join('')}</div>`);
-  panel(`<h2>${bi+1}つ目のブロック：対応表を覚えよう</h2><p>この2つの組み合わせを覚えてください。覚えたら「練習へ」を押します。練習では，まちがえると正しい答えが表示されます。</p><div class="btns"><button class="act primary" id="ok" disabled>練習へ</button><span class="note" id="cd">5</span></div>`);
+  screen(`<div class="map"><div class="small">ブロック ${bi+1}/2｜見本（色） → 答え（線の向き）</div>${[0,1].map(i=>`<div class="maprow">${hueKey(B.s[i],'tabindex="-1"')}<span class="arr">→</span>${lineKey(B.c[i],'tabindex="-1"')}</div>`).join('')}</div>`);
+  panel(`<h2>ブロック ${bi+1} / 2：対応表を覚えよう</h2>${prog(bi,'prac')}<p>この2つの組み合わせを覚えてください。覚えたら「練習へ」を押します。練習では，まちがえると正しい答えが表示されます。</p><div class="btns"><button class="act primary" id="ok" disabled>練習へ</button><span class="note" id="cd">5</span></div>`);
   let t=5;const iv=setInterval(()=>{t--;const cd=$('cd');if(cd)cd.textContent=t>0?t:'';if(t<=0){clearInterval(iv);$('ok').disabled=false}},1000);
   $('ok').onclick=()=>res()})}
 
 function codeTrial(B,si,delay,prac,label,bi){return new Promise(async res=>{
-  panel(`<h2>${bi+1}つ目のブロック</h2><p>${prac?'練習中：まちがえると正しい答えが出ます':'本番：見本を覚えて，2秒後に答えを選ぼう'}</p>`);
+  panel(`<h2>ブロック ${bi+1} / 2${prac?'：練習':'：本番'}</h2>${prog(bi,prac?'prac':'test')}<p>${prac?'練習中：まちがえると正しい答えが出ます':'本番：見本を覚えて，2秒後に答えを選ぼう'}</p>`);
   const bar=`<div class="bar"><span>${label}</span><span></span></div>`;
-  screen(`${bar}<div><p class="small">見本をよく見て，覚えたらタップ</p>${pat(B.s[si],'sample','id="smp"')}</div>`);
+  screen(`${bar}<div><p class="small">見本をよく見て，覚えたらタップ</p>${hueKey(B.s[si],'id="smp"')}</div>`);
   await new Promise(r=>$('smp').onclick=r);
   if(delay){screen(`${bar}<div class="small">…</div>`);await sleep(delay)}
   const opts=shuffle([0,1]);
-  screen(`${bar}<div><p class="small">対応する答えはどっち？</p><div class="choices">${opts.map(o=>pat(B.c[o],'comp',`data-o="${o}"`)).join('')}</div></div>`);
+  screen(`${bar}<div><p class="small">対応する答えはどっち？</p><div class="choices">${opts.map(o=>lineKey(B.c[o],`data-o="${o}"`)).join('')}</div></div>`);
   const pick=await new Promise(r=>document.querySelectorAll('#screen .choices .pat').forEach(b=>b.onclick=()=>r(+b.dataset.o)));
   const ok=pick===si;
   if(ok)screen(`${bar}<div class="fb ok">○ 正解</div>`);
-  else screen(`${bar}<div><div class="fb ng">× ちがいます</div>${prac?`<p class="small">正しい答え</p>${pat(B.c[si],'comp','tabindex="-1"')}`:''}</div>`);
+  else screen(`${bar}<div><div class="fb ng">× ちがいます</div>${prac?`<p class="small">正しい答え</p>${lineKey(B.c[si],'tabindex="-1"')}`:''}</div>`);
   await sleep(ok?600:(prac?1800:900));screen(bar);await sleep(400);res(ok)})}
 
 /* ====== 課題2：志向性忘却 ====== */
@@ -236,7 +246,7 @@ async function runDf(){S.running=true;const D=S.df;
   const first=shuffle([...Array(3).fill('R'),...Array(1).fill('F')]);
   const rest=shuffle([...Array(DF_N.R-3).fill('R'),...Array(DF_N.F-1).fill('F'),...Array(DF_N.P).fill('P')]);
   const seq=[...first,...rest];
-  for(let i=0;i<seq.length;i++){const t=seq[i];const ok=await dfTrial(t,`${i+1}/${seq.length}`);if(t==='R')D.R.push(ok);if(t==='P')D.P.push(ok)}
+  for(let i=0;i<seq.length;i++){const t=seq[i];const ok=await dfTrial(t,`${i+1} / ${seq.length} 回目`);if(t==='R')D.R.push(ok);if(t==='P')D.P.push(ok)}
   S.running=false;D.phase='done';render()}
 function dfTrial(type,label){return new Promise(async res=>{
   panel(`<h2>志向性忘却</h2><p>縦線＝覚えてね（テストあり）<br>横線＝忘れてね（テストなし）</p>`);
