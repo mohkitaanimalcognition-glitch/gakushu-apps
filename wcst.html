@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>カード分類課題</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&family=Noto+Sans+JP:wght@400;500;700&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+/* Layout: 上に見本カード4枚、中央に配るカード、右（下）に成績。スマホでは1列 */
+:root{
+  --bg:#f3f4f7; --surface:#ffffff; --fg:#1f2330; --muted:#5f6476; --line:#d8dbe4;
+  --accent:#3a5bc7; --accent-ink:#ffffff; --ok:#2f7d5b; --ng:#c0392b;
+  --table:#1f4d3a; --card:#fdfcf8;
+  --red:#d7263d; --green:#1b9e4b; --yellow:#e8b100; --blue:#2b59c3;
+  --display:"M PLUS Rounded 1c","Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif;
+  --body:"Noto Sans JP","Hiragino Sans","Yu Gothic",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#14161c; --surface:#1e2129; --fg:#eceef4; --muted:#a3a8ba; --line:#343846;
+  --accent:#8aa4f5; --accent-ink:#121522; --ok:#5cbf8f; --ng:#ef7b6b; --table:#123326; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#14161c; --surface:#1e2129; --fg:#eceef4; --muted:#a3a8ba; --line:#343846;
+  --accent:#8aa4f5; --accent-ink:#121522; --ok:#5cbf8f; --ng:#ef7b6b; --table:#123326; color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15px;line-height:1.7}
+.wrap{max-width:1000px;margin:0 auto;padding-block:20px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:16px}
+h1{font-family:var(--display);font-weight:800;font-size:clamp(26px,4vw,36px);margin:0;line-height:1.25}
+.lead{margin:4px 0 0;color:var(--muted);max-width:66ch}
+.top{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:760px){.top{grid-template-columns:minmax(0,1fr)}}
+.table{background:var(--table);border-radius:16px;padding:16px;display:grid;gap:14px;justify-items:center;color:#eef6f0}
+.keys{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(6px,2vw,14px);width:100%}
+.card{background:var(--card);border-radius:10px;border:3px solid transparent;padding:4px;aspect-ratio:3/4;display:grid;place-items:center;cursor:pointer;width:100%}
+.card svg{width:100%;height:100%}
+.keys .card:hover{border-color:#ffd24d}
+.keys .card:focus-visible{outline:3px solid #ffd24d;outline-offset:2px}
+.keys .card:disabled{cursor:default}
+.deal{width:clamp(90px,26%,130px)}
+.msg{font-family:var(--display);font-weight:800;font-size:24px;min-height:1.6em}
+.msg.ok{color:#8fe3b4}.msg.ng{color:#ffab9e}
+.hint{font-size:14px;opacity:.85}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px;display:grid;gap:12px;min-width:0}
+.panel h2{font-family:var(--display);font-size:20px;margin:0}
+.panel p{margin:0}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.stat{background:var(--bg);border-radius:10px;padding:8px 12px}
+.stat b{display:block;font-family:var(--mono);font-size:24px;font-variant-numeric:tabular-nums}
+.stat span{font-size:12px;color:var(--muted)}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+button.act{font-family:var(--display);font-weight:700;font-size:15px;border-radius:10px;padding:9px 16px;border:2px solid var(--accent);background:var(--surface);color:var(--accent);cursor:pointer}
+button.act.primary{background:var(--accent);color:var(--accent-ink)}
+button:focus-visible{outline:3px solid var(--fg);outline-offset:2px}
+.hist{display:flex;flex-wrap:wrap;gap:3px}
+.hist i{width:12px;height:12px;border-radius:3px;background:var(--line)}
+.hist i.ok{background:var(--ok)}.hist i.ng{background:var(--ng)}.hist i.sw{outline:2px solid var(--accent);outline-offset:1px}
+.reveal{border-left:4px solid var(--accent);padding:8px 12px;background:var(--bg);border-radius:0 10px 10px 0}
+.q{background:var(--surface);border:2px solid var(--accent);border-radius:14px;padding:16px 18px}
+.q h2{font-family:var(--display);font-size:18px;margin:0 0 6px}
+.q ol{margin:0;padding-left:1.4em;display:grid;gap:6px}
+.note{font-size:12px;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>カード分類課題</h1>
+    <p class="lead">ウィスコンシンカード分類課題をもとにした体験版です。配られたカードを，上の4枚のどれかの仲間に分けてください。分け方のルール（色・形・数のどれか）は教えません。手がかりは「正しい」「ちがう」だけです。しばらくすると，<b>ルールが予告なしに変わります</b>。</p>
+  </header>
+
+  <section class="top">
+    <div class="table">
+      <div class="keys" id="keys"></div>
+      <div class="msg" id="msg" aria-live="polite"></div>
+      <div class="deal" id="deal"></div>
+      <div class="hint" id="hint">上の4枚のうち，仲間だと思うカードをタップ</div>
+    </div>
+    <div class="panel" id="panel"></div>
+  </section>
+
+  <section class="q">
+    <h2>Moodleで答えよう</h2>
+    <ol>
+      <li>あなたが達成したカテゴリ数（ルールに気づいて10回続けて正解できた回数）を入力してください。</li>
+      <li>ルールが変わったことに，どうやって気づきましたか？ 新しいルールはどうやって見つけましたか？</li>
+    </ol>
+  </section>
+</div>
+
+<script>
+(function(){
+const $=id=>document.getElementById(id);
+const COLORS=['red','green','yellow','blue'], CN={red:'赤',green:'緑',yellow:'黄',blue:'青'};
+const SHAPES=['triangle','star','cross','circle'];
+const KEYS=[{c:'red',s:'triangle',n:1},{c:'green',s:'star',n:2},{c:'yellow',s:'cross',n:3},{c:'blue',s:'circle',n:4}];
+const RULES=['c','s','n'], RN={c:'色',s:'形',n:'数'};
+const MAX=64, RUN=10, CATS=6;
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function shape(s,x,y,r,col){const f=`var(--${col})`;
+  if(s==='circle')return `<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"/>`;
+  if(s==='triangle')return `<polygon points="${x},${y-r} ${x+r*.95},${y+r*.8} ${x-r*.95},${y+r*.8}" fill="${f}"/>`;
+  if(s==='cross'){const a=r*.36;return `<path d="M${x-a} ${y-r}h${2*a}v${r-a}h${r-a}v${2*a}h${-(r-a)}v${r-a}h${-2*a}v${-(r-a)}h${-(r-a)}v${-2*a}h${r-a}z" fill="${f}"/>`}
+  let p='';for(let i=0;i<10;i++){const rr=i%2?r*.45:r;const a=-Math.PI/2+i*Math.PI/5;p+=`${x+rr*Math.cos(a)},${y+rr*Math.sin(a)} `}return `<polygon points="${p}" fill="${f}"/>`}
+const POS={1:[[50,66]],2:[[50,40],[50,92]],3:[[50,30],[50,66],[50,102]],4:[[30,42],[70,42],[30,90],[70,90]]};
+function cardSvg(k){return `<svg viewBox="0 0 100 133" aria-hidden="true">${POS[k.n].map(([x,y])=>shape(k.s,x,y,k.n===1?24:16,k.c)).join('')}</svg>`}
+function label(k){return `${CN[k.c]}・${{triangle:'三角',star:'星',cross:'十字',circle:'丸'}[k.s]}・${k.n}個`}
+
+let S;
+function newGame(){S={i:0,rule:0,run:0,cats:0,err:0,pers:0,prev:null,hist:[],first:null,done:false,busy:false,card:null};
+  const deck=[];COLORS.forEach(c=>SHAPES.forEach(s=>[1,2,3,4].forEach(n=>deck.push({c,s,n}))));
+  S.deck=deck.sort(()=>Math.random()-.5);renderKeys();next();renderPanel()}
+function renderKeys(){$('keys').innerHTML=KEYS.map((k,i)=>`<button class="card" data-i="${i}" aria-label="見本カード${i+1}：${label(k)}">${cardSvg(k)}</button>`).join('');
+  document.querySelectorAll('#keys .card').forEach(b=>b.onclick=()=>choose(+b.dataset.i))}
+function next(){if(S.i>=MAX||S.cats>=CATS){finish();return}S.card=S.deck[S.i];$('deal').innerHTML=`<div class="card" style="cursor:default" aria-label="配られたカード：${label(S.card)}">${cardSvg(S.card)}</div>`}
+async function choose(ki){if(S.busy||S.done)return;S.busy=true;const k=KEYS[ki],c=S.card,r=RULES[S.rule%3];
+  const ok=c[r]===k[r];
+  let pers=false;if(!ok&&S.prev){pers=c[S.prev]===k[S.prev]}
+  if(ok){S.run++}else{S.run=0;S.err++;if(pers)S.pers++}
+  S.hist.push({ok,sw:false});S.i++;
+  $('msg').textContent=ok?'正しい':'ちがう';$('msg').className='msg '+(ok?'ok':'ng');
+  if(S.run>=RUN){S.cats++;if(S.first===null)S.first=S.i;S.prev=r;S.rule++;S.run=0;if(S.hist.length)S.hist[S.hist.length-1].sw=true}
+  renderPanel();await sleep(700);$('msg').textContent='';S.busy=false;next()}
+function renderPanel(){const hist=S.hist.map(h=>`<i class="${h.ok?'ok':'ng'}${h.sw?' sw':''}"></i>`).join('');
+  $('panel').innerHTML=`<h2>${S.done?'結果':'進みぐあい'}</h2>
+  <div class="stats"><div class="stat"><b>${S.i} / ${MAX}</b><span>配ったカード</span></div><div class="stat"><b>${S.cats}</b><span>達成カテゴリ数</span></div>
+  ${S.done?`<div class="stat"><b>${S.err}</b><span>まちがいの数</span></div><div class="stat"><b>${S.pers}</b><span>保続エラー</span></div>`:''}</div>
+  <div><p class="note">1マスが1枚（緑＝正しい，赤＝ちがう，青い枠＝そこでルールが変わった）</p><div class="hist">${hist||'<span class="note">まだありません</span>'}</div></div>
+  ${S.done?`<div class="reveal">ルールは「${RULES.map(r=>RN[r]).join(' → ')} → …」の順に，10回続けて正解すると変わっていました。<br>あなたは <b>${S.cats}</b> カテゴリ達成しました${S.first!==null?`（最初のルールに気づくまで ${S.first} 枚）`:''}。<br>保続エラー（ルールが変わったあとも前のルールで分けたまちがい）は <b>${S.pers}</b> 回でした。</div>`:''}
+  <div class="btns"><button class="act${S.done?' primary':''}" id="again">${S.done?'もう一度やる':'最初からやり直す'}</button></div>`;
+  $('again').onclick=newGame}
+function finish(){S.done=true;$('deal').innerHTML='';$('hint').textContent='おしまい！ 右（下）の結果を見てみましょう';document.querySelectorAll('#keys .card').forEach(b=>b.disabled=true);renderPanel()}
+newGame();
+})();
+</script>
+</body>
+</html>
