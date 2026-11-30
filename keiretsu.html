@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>系列位置効果ラボ</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&family=Noto+Sans+JP:wght@400;500;700&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+/* Layout: 上に進行、中央にカード（単語提示・妨害課題・再生入力）、下に系列位置曲線。スマホでは1列 */
+:root{
+  --bg:#f1f5f6; --surface:#ffffff; --fg:#1d2729; --muted:#5b6a6e; --line:#d3dee1;
+  --accent:#167c86; --accent-ink:#ffffff; --late:#c0662e; --ok:#2f7d5b;
+  --stage:#163238; --stage-ink:#f2fafb;
+  --display:"M PLUS Rounded 1c","Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif;
+  --body:"Noto Sans JP","Hiragino Sans","Yu Gothic",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#111718; --surface:#1a2224; --fg:#e6eef0; --muted:#9db0b4; --line:#2f3d40;
+  --accent:#4cc2cc; --accent-ink:#0d1a1c; --late:#ee9a63; --ok:#5cbf8f; --stage:#0a1416; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#111718; --surface:#1a2224; --fg:#e6eef0; --muted:#9db0b4; --line:#2f3d40;
+  --accent:#4cc2cc; --accent-ink:#0d1a1c; --late:#ee9a63; --ok:#5cbf8f; --stage:#0a1416; color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15px;line-height:1.7}
+.wrap{max-width:960px;margin:0 auto;padding-block:20px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:16px}
+h1{font-family:var(--display);font-weight:800;font-size:clamp(26px,4vw,36px);margin:0;line-height:1.25}
+.lead{margin:4px 0 0;color:var(--muted);max-width:64ch}
+.steps{display:flex;flex-wrap:wrap;gap:6px;list-style:none;margin:0;padding:0}
+.steps li{font-family:var(--display);font-weight:700;font-size:13px;padding:5px 12px;border-radius:999px;border:1.5px solid var(--line);color:var(--muted);background:var(--surface)}
+.steps li.now{border-color:var(--accent);color:var(--accent)}
+.steps li.done{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.stage{background:var(--stage);color:var(--stage-ink);border-radius:16px;min-height:300px;display:grid;place-items:center;padding:24px;text-align:center;position:relative}
+.word{font-family:var(--display);font-weight:800;font-size:clamp(44px,11vw,84px);letter-spacing:.04em}
+.small{font-size:15px;opacity:.85}
+.pos{position:absolute;top:12px;right:16px;font-family:var(--mono);font-size:13px;opacity:.7}
+.big{font-family:var(--mono);font-size:clamp(48px,12vw,80px)}
+.pad{display:flex;gap:12px;justify-content:center;margin-top:14px}
+.pad button{font-family:var(--display);font-weight:800;font-size:20px;padding:12px 26px;border-radius:12px;border:2px solid var(--stage-ink);background:transparent;color:var(--stage-ink);cursor:pointer}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px;display:grid;gap:12px}
+.panel h2{font-family:var(--display);font-size:20px;margin:0}
+.panel p{margin:0}
+textarea{width:100%;min-height:150px;font-size:18px;font-family:var(--body);padding:12px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--fg);resize:vertical}
+.btns{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button.act{font-family:var(--display);font-weight:700;font-size:16px;border-radius:10px;padding:10px 18px;border:2px solid var(--accent);background:var(--surface);color:var(--accent);cursor:pointer}
+button.act.primary{background:var(--accent);color:var(--accent-ink)}
+button:focus-visible,textarea:focus-visible{outline:3px solid var(--fg);outline-offset:2px}
+.timer{font-family:var(--mono);font-size:15px;color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}
+.tile{font-family:var(--display);font-weight:700;font-size:17px;padding:12px 6px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--fg);cursor:pointer}
+.tile[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:14px;padding:3px 10px;border-radius:999px;border:1.5px solid var(--line);font-variant-numeric:tabular-nums}
+.chip.hit{background:var(--ok);border-color:var(--ok);color:#fff}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 14px 8px;min-width:0}
+.card h3{font-family:var(--display);font-size:16px;margin:0}
+.card .sub{font-size:13px;color:var(--muted);margin:0 0 4px}
+.card svg{display:block;width:100%;height:auto}
+.legend{display:flex;flex-wrap:wrap;gap:16px;font-size:13px;color:var(--muted);padding:2px 0 6px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.sw{width:20px;height:3px;border-radius:2px;display:inline-block}
+.q{background:var(--surface);border:2px solid var(--accent);border-radius:14px;padding:16px 18px}
+.q h2{font-family:var(--display);font-size:18px;margin:0 0 6px}
+.q ol{margin:0;padding-left:1.4em;display:grid;gap:6px}
+.note{font-size:12px;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <p style="margin:0 0 6px"><a href="kioku.html" style="color:var(--accent);font-weight:700">← 記憶実験室（符号化・志向性忘却）へ</a></p>
+    <h1>系列位置効果ラボ</h1>
+    <p class="lead">単語が1つずつ出てきます。できるだけたくさん覚えてください。あとで，新しい単語もまぜた一覧から<b>「出てきた単語」をタップして選びます</b>（再認テスト）。単語が終わったら<b>20秒間 計算</b>をしてからテストします。全部で2回やります。</p>
+  </header>
+  <ol class="steps" id="steps"></ol>
+
+  <section class="stage" id="stage" aria-live="polite"></section>
+  <section class="panel" id="panel"></section>
+
+  <section class="card">
+    <h3>系列位置曲線</h3>
+    <p class="sub">何番目に出た単語を，どれくらい選べたか（2回の平均）。</p>
+    <svg id="chart" viewBox="0 0 480 300"></svg>
+    <div class="legend"><span><span class="sw" style="background:var(--late)"></span>20秒後テスト（計算をはさむ）</span></div>
+  </section>
+
+  <section class="q">
+    <h2>Moodleで答えよう</h2>
+    <ol>
+      <li>あなたのグラフで，初頭効果（最初のほうをよく覚えている）と新近性効果（親近性効果：最後のほうをよく覚えている）は起きましたか？<br>「どちらも起きた」「初頭効果だけ起きた」「新近性効果だけ起きた」「どちらも起きなかった」から選んでください。</li>
+      <li>なぜそうなったのでしょうか？「短期記憶」ということばを使って説明してください。</li>
+    </ol>
+  </section>
+  <p class="note">初頭効果（最初のほうをよく覚えている）と新近性効果（最後のほうをよく覚えている）を体験するアプリです。20秒後テストの方法は Glanzer &amp; Cunitz (1966) の実験をもとにしています。テストは再認（選ぶ）形式です。再認は再生（書き出す）よりやさしいので，曲線の差は教科書より小さく出ることがあります。</p>
+</div>
+
+<script>
+(function(){
+const $=id=>document.getElementById(id);
+const LISTS=[
+ [['りんご','林檎'],['いぬ','犬'],['かばん','鞄'],['でんしゃ','電車'],['えんぴつ','鉛筆'],['さくら','桜'],['ふね','船','舟'],['とけい','時計'],['くつした','靴下'],['たまご','卵','玉子'],['まど','窓'],['きつね','狐']],
+ [['みかん','蜜柑'],['ねこ','猫'],['かさ','傘'],['ひこうき','飛行機'],['はさみ','鋏'],['ひまわり','向日葵'],['くるま','車'],['いす','椅子'],['ぼうし','帽子'],['なべ','鍋'],['つくえ','机'],['うさぎ','兎']],
+ [['ぶどう','葡萄'],['うま','馬'],['さいふ','財布'],['じてんしゃ','自転車'],['のり','糊','海苔'],['もみじ','紅葉'],['ほん','本'],['かがみ','鏡'],['てぶくろ','手袋'],['パン'],['ドア'],['たぬき','狸']],
+ [['もも','桃'],['ぶた','豚'],['ふうとう','封筒'],['バス'],['ほうき','箒'],['たんぽぽ','蒲公英'],['つき','月'],['まくら','枕'],['めがね','眼鏡'],['おにぎり','お握り'],['かぎ','鍵'],['かめ','亀']]
+];
+const FOILS=[
+ ['バナナ','うし','ふくろ','ちかてつ','けしごむ','うめ','ボート','ラジオ','ズボン','なっとう','かべ','しか'],
+ ['すいか','ひつじ','ながぐつ','ヘリコプター','のこぎり','ばら','トラック','ソファ','マフラー','やかん','たな','りす'],
+ ['いちご','しまうま','ポーチ','バイク','ホチキス','すすき','ざっし','くし','ベルト','ごはん','かいだん','コアラ'],
+ ['なし','やぎ','はがき','タクシー','ちりとり','あさがお','ほし','ふとん','マスク','おでん','ふで','わに']];
+const N=12, SHOW=1500, GAP=300, RECALL=60, DELAY=20;
+const ROUNDS=[{cond:'late',list:0},{cond:'late',list:1}];
+const LABEL={now:'すぐテスト',late:'20秒後テスト'};
+const S={round:0,results:[],phase:'intro',timer:null};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const hira=s=>s.replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-0x60));
+const norm=s=>hira(s.normalize('NFKC')).replace(/[\s・ー\-]/g,'');
+
+function steps(){$('steps').innerHTML=ROUNDS.map((r,i)=>`<li class="${i<S.round?'done':i===S.round&&S.phase!=='end'?'now':S.phase==='end'?'done':''}">${i+1}回目：${LABEL[r.cond]}</li>`).join('')}
+function panel(html){$('panel').innerHTML=html}
+function stage(html){$('stage').innerHTML=html}
+
+function intro(){S.phase='intro';steps();const r=ROUNDS[S.round];
+  stage(`<div><div class="word" style="font-size:clamp(28px,6vw,44px)">${S.round+1}回目：${LABEL[r.cond]}</div><p class="small">${r.cond==='now'?'単語が終わったら，<b>すぐに</b>選びます。':'単語が終わったら，<b>20秒間 計算</b>をしてから選びます。'}</p></div>`);
+  panel(`<h2>準備ができたら始めましょう</h2><p>単語は1つ ${SHOW/1000} 秒ずつ，全部で ${N} 個出ます。メモは取らずに，頭の中だけで覚えてください。</p><div class="btns"><button class="act primary" id="go">はじめる</button></div>`);
+  $('go').onclick=present}
+
+async function present(){S.phase='present';panel('<p>単語を覚えてください…</p>');
+  for(const c of [3,2,1]){stage(`<div class="big">${c}</div>`);await sleep(700)}
+  const L=LISTS[ROUNDS[S.round].list];
+  for(let i=0;i<N;i++){stage(`<span class="pos">${i+1}/${N}</span><div class="word">${L[i][0]}</div>`);await sleep(SHOW);stage('');await sleep(GAP)}
+  if(ROUNDS[S.round].cond==='late')await distract();recall()}
+
+async function distract(){S.phase='distract';let score=0,t=DELAY,cur=0;
+  panel('<h2>計算タイム（20秒）</h2><p>出てきた数が<b>偶数</b>か<b>奇数</b>か，できるだけ速く答えてください。単語のことは考えないで大丈夫です。</p>');
+  const next=()=>{cur=10+Math.floor(Math.random()*90);stage(`<span class="pos">のこり ${t} 秒</span><div><div class="big">${cur}</div><div class="pad"><button id="ev">偶数</button><button id="od">奇数</button></div><p class="small" id="sc">正解 ${score}</p></div>`);
+    $('ev').onclick=()=>{if(cur%2===0)score++;next()};$('od').onclick=()=>{if(cur%2===1)score++;next()}};
+  next();
+  await new Promise(res=>{const iv=setInterval(()=>{t--;const p=document.querySelector('#stage .pos');if(p)p.textContent=`のこり ${t} 秒`;if(t<=0){clearInterval(iv);res()}},1000)})}
+
+function recall(){S.phase='recall';let t=RECALL;const L=LISTS[ROUNDS[S.round].list],F=FOILS[ROUNDS[S.round].list];
+  const items=[...L.map((w,i)=>({w:w[0],pos:i})),...F.map(w=>({w,pos:-1}))].sort(()=>Math.random()-.5);S.items=items;
+  stage(`<div><div class="word" style="font-size:clamp(28px,6vw,44px)">出てきた単語はどれ？</div><p class="small">下の一覧から，出てきたと思う単語をタップ</p></div>`);
+  panel(`<h2>出てきた単語を選ぼう</h2><p>新しい単語もまざっています。出てきたと思うものだけタップしてください（もう一度タップで取り消し）。</p><div class="grid" id="grid">${items.map((x,k)=>`<button class="tile" data-k="${k}" aria-pressed="false">${x.w}</button>`).join('')}</div><div class="btns"><button class="act primary" id="done">決定</button><span class="timer" id="tm">のこり ${t} 秒</span><span class="timer" id="cnt">0 個選択</span></div>`);
+  document.querySelectorAll('#grid .tile').forEach(b=>b.onclick=()=>{const on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',on);$('cnt').textContent=document.querySelectorAll('#grid .tile[aria-pressed="true"]').length+' 個選択'});
+  S.timer=setInterval(()=>{t--;$('tm').textContent=`のこり ${t} 秒`;if(t<=0)finish()},1000);
+  $('done').onclick=finish}
+
+function finish(){clearInterval(S.timer);const L=LISTS[ROUNDS[S.round].list];
+  const sel=[...document.querySelectorAll('#grid .tile[aria-pressed="true"]')].map(b=>S.items[+b.dataset.k]);
+  const hit=L.map((_,i)=>sel.some(x=>x.pos===i));const fa=sel.filter(x=>x.pos<0).length;
+  S.results.push({cond:ROUNDS[S.round].cond,hit,fa});
+  const n=hit.filter(Boolean).length;S.round++;draw();
+  stage(`<div><div class="word" style="font-size:clamp(28px,6vw,44px)">${n} / ${N} 個 正解</div><p class="small">出てこなかった単語を選んだ数：${fa} 個</p></div>`);
+  const chips=L.map((f,i)=>`<span class="chip${hit[i]?' hit':''}">${i+1}. ${f[0]}</span>`).join('');
+  const last=S.round>=ROUNDS.length;
+  panel(`<h2>${S.round}回目の結果</h2><p class="note">緑が選べた単語です（数字は出てきた順番）</p><div class="chips">${chips}</div><div class="btns">${last?'<button class="act primary" id="nx">結果を見る</button>':'<button class="act primary" id="nx">次へ</button>'}</div>`);
+  $('nx').onclick=last?end:intro;steps()}
+
+function end(){S.phase='end';steps();const r=S.results;const v=Array.from({length:N},(_,i)=>r.filter(x=>x.hit[i]).length/r.length);
+  const avg=(i,j)=>Math.round(100*v.slice(i,j).reduce((x,y)=>x+y,0)/(j-i));
+  stage(`<div><div class="word" style="font-size:clamp(30px,7vw,48px)">おつかれさまでした！</div><p class="small">下のグラフで，最初と最後の高さを見てみましょう</p></div>`);
+  panel(`<h2>まとめ</h2><p>はじめの3語・まん中の6語・最後の3語で，選べた割合を比べると…</p>
+  <div class="chips"><span class="chip">はじめ ${avg(0,3)}%</span><span class="chip">まん中 ${avg(3,9)}%</span><span class="chip">最後 ${avg(9,12)}%</span></div>
+  <div class="btns"><button class="act" id="again">もう一度やる</button></div>`);
+  $('again').onclick=()=>{S.round=0;S.results=[];draw();intro()}}
+
+function draw(){const W=480,H=300,L=52,R=16,T=16,B=46;const X=i=>L+(i+.5)*(W-L-R)/N,Y=v=>H-B-v*(H-T-B);let s='';
+  for(let v=0;v<=1.001;v+=.25)s+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L-8}" y="${Y(v)+5}" text-anchor="end" font-size="15" fill="var(--muted)" font-family="var(--mono)">${Math.round(v*100)}%</text>`;
+  for(let i=0;i<N;i++)s+=`<text x="${X(i)}" y="${H-B+20}" text-anchor="middle" font-size="15" fill="var(--muted)" font-family="var(--mono)">${i+1}</text>`;
+  s+=`<text x="${(L+W-R)/2}" y="${H-4}" text-anchor="middle" font-size="15" fill="var(--muted)">単語が出てきた順番（系列位置）</text>`;
+  [['now','var(--accent)'],['late','var(--late)']].forEach(([c,col])=>{const r=S.results.filter(x=>x.cond===c);if(!r.length)return;
+    const v=Array.from({length:N},(_,i)=>r.filter(x=>x.hit[i]).length/r.length);
+    s+=`<polyline fill="none" stroke="${col}" stroke-width="3" points="${v.map((p,i)=>X(i)+','+Y(p)).join(' ')}"/>`+v.map((p,i)=>`<circle cx="${X(i)}" cy="${Y(p)}" r="5" fill="${col}"/>`).join('')});
+  if(!S.results.length)s+=`<text x="${(L+W-R)/2}" y="${H/2-10}" text-anchor="middle" font-size="16" fill="var(--muted)">1回目が終わると，ここに曲線が出ます</text>`;
+  $('chart').innerHTML=s}
+draw();intro();
+})();
+</script>
+</body>
+</html>
