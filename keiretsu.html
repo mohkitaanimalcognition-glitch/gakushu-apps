@@ -64,9 +64,13 @@ button:focus-visible,textarea:focus-visible{outline:3px solid var(--fg);outline-
 .q h2{font-family:var(--display);font-size:18px;margin:0 0 6px}
 .q ol{margin:0;padding-left:1.4em;display:grid;gap:6px}
 .note{font-size:12px;color:var(--muted)}
+.embed body{background:transparent}
+.embed .wrap{padding:0;max-width:none}
+.embed header>p:first-child,.embed h1{display:none}
 </style>
 </head>
 <body>
+<script>if(/embed/.test(location.search))document.documentElement.classList.add('embed')</script>
 <div class="wrap">
   <header>
     <p style="margin:0 0 6px"><a href="kioku.html" style="color:var(--accent);font-weight:700">← 記憶実験室（符号化・志向性忘却）へ</a></p>
