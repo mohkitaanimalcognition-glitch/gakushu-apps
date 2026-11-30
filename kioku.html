@@ -31,6 +31,8 @@ h1{font-family:var(--display);font-weight:800;font-size:clamp(26px,4vw,36px);mar
 .idbar label{font-family:var(--display);font-weight:700}
 .idbar input{font-family:var(--mono);font-size:18px;padding:8px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--fg);width:12em}
 .idbar .st{font-size:13px;color:var(--muted)}
+[hidden]{display:none!important}
+.kei iframe{display:block;width:100%;height:1200px;border:0;background:transparent}
 .tabs{display:flex;flex-wrap:wrap;gap:6px}
 .tabs button{font-family:var(--display);font-weight:700;font-size:14px;padding:7px 14px;border-radius:999px;border:1.5px solid var(--line);background:var(--surface);color:var(--muted);cursor:pointer}
 .tabs button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
@@ -90,8 +92,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--fg);outline-off
 <div class="wrap">
   <header>
     <h1>記憶実験室</h1>
-    <p style="margin:6px 0 0"><a href="keiretsu.html" style="color:var(--accent);font-weight:700">→ 系列位置効果ラボはこちら</a></p>
-    <p class="lead">第8回で学んだハトの記憶の実験を，自分で体験します。「あなたはどちらの符号化？」と「志向性忘却」の2つです。結果はMoodleに入力し，送信するとクラスみんなの結果も見られます。</p>
+    <p class="lead">第8回で学んだハトの記憶の実験を，自分で体験します。「あなたはどちらの符号化？」「系列位置効果」「志向性忘却」の3つです。上のタブで切りかえてください。結果はMoodleに入力してください（符号化と志向性忘却は，送信するとクラスみんなの結果も見られます）。</p>
   </header>
 
   <section class="idbar">
@@ -102,12 +103,14 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--fg);outline-off
 
   <nav class="tabs" id="tabs" aria-label="課題"></nav>
 
-  <section class="top">
+  <section class="kei" id="keiBox" hidden><iframe id="keiFrame" title="系列位置効果ラボ" src="about:blank"></iframe></section>
+
+  <section class="top" id="mainTop">
     <div class="screen" id="screen" aria-live="polite"></div>
     <div class="panel" id="panel"></div>
   </section>
 
-  <section class="card">
+  <section class="card" id="classBox">
     <h3 id="clTitle">みんなの結果</h3>
     <p class="sub" id="clSub">結果を送信すると，クラスみんなの結果（学籍番号は表示されません）が見られます。</p>
     <svg id="cl" viewBox="0 0 520 300"></svg>
@@ -148,7 +151,7 @@ function pat(p,cls,attrs=''){const col=cls==='sample'?'var(--sample)':'var(--com
 
 /* ---- 状態 ---- */
 const S={tab:'code',code:null,df:null,running:false};
-const TABS={code:'あなたはどちらの符号化？',df:'志向性忘却（見本合わせ特殊ver.）'};
+const TABS={code:'あなたはどちらの符号化？',kei:'系列位置効果',df:'志向性忘却（見本合わせ特殊ver.）'};
 function renderTabs(){$('tabs').innerHTML='';Object.entries(TABS).forEach(([k,v])=>{const b=document.createElement('button');b.textContent=v;b.setAttribute('aria-pressed',k===S.tab);b.onclick=()=>{if(S.running)return;S.tab=k;render();loadClass()};$('tabs').appendChild(b)})}
 function screen(h){$('screen').innerHTML=h}
 function panel(h){$('panel').innerHTML=h}
@@ -277,7 +280,7 @@ async function send(data,holder){const m=$('sendMsg');
   catch(e){$('send').disabled=false;m.textContent='送信できませんでした。通信を確認して，もう一度押してください。'}}
 
 let classData={code:null,df:null};
-async function loadClass(){const msg=$('clMsg');
+async function loadClass(){const msg=$('clMsg');if(S.tab==='kei')return;
   if(!ENDPOINT){msg.textContent='（送信先が未設定のため，みんなの結果は表示されません）';drawClass();return}
   msg.textContent='読み込み中…';
   try{const r=await fetch(ENDPOINT+'?task='+S.tab);classData[S.tab]=await r.json();msg.textContent=`${classData[S.tab].length}人分`}
@@ -309,7 +312,11 @@ function renderMoodle(){$('moodle').innerHTML=S.tab==='code'
   ?`<h2>Moodleで答えよう</h2><ol><li>見本の色ごと（青・オレンジ・赤）の正答率を入力してください。</li><li>あなたは回顧的符号化と予見的符号化のどちらのタイプでしたか？ 実際にどうやって覚えていたかとあわせて答えてください。</li></ol>`
   :`<h2>Moodleで答えよう</h2><ol><li>あなたの「覚えてね試行」と「テスト試行」の正答率を入力してください。</li><li>2つの成績に差はありましたか？ リハーサルということばを使って，その理由を説明してください。</li></ol>`}
 
-function render(){renderTabs();if(!S.running){S.tab==='code'?renderCode():renderDf()}renderMoodle();drawClass()}
+function showKei(on){$('keiBox').hidden=!on;$('mainTop').hidden=on;$('classBox').hidden=on;$('moodle').hidden=on;
+  const f=$('keiFrame');if(on&&f.getAttribute('src')==='about:blank')f.src='keiretsu.html?embed=1'}
+function fitKei(){const f=$('keiFrame');try{const d=f.contentDocument;if(d&&d.body){const h=Math.ceil(d.body.getBoundingClientRect().height)+8;if(h>100&&Math.abs(h-f.offsetHeight)>4)f.style.height=h+'px'}}catch(e){}}
+setInterval(()=>{if(S.tab==='kei')fitKei()},500);
+function render(){renderTabs();showKei(S.tab==='kei');if(S.tab==='kei')return;if(!S.running){S.tab==='code'?renderCode():renderDf()}renderMoodle();drawClass()}
 sidStatus();loadClass();
 })();
 </script>
