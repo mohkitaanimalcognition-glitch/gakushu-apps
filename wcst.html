@@ -60,6 +60,22 @@ button:focus-visible{outline:3px solid var(--fg);outline-offset:2px}
 .q h2{font-family:var(--display);font-size:18px;margin:0 0 6px}
 .q ol{margin:0;padding-left:1.4em;display:grid;gap:6px}
 .note{font-size:12px;color:var(--muted)}
+.idbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 16px}
+.idbar label{font-family:var(--display);font-weight:700}
+.idbar input{font-family:var(--mono);font-size:18px;padding:8px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--fg);width:12em;max-width:100%}
+.idbar .st{font-size:13px;color:var(--muted)}
+.board{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px 18px;display:grid;gap:12px;min-width:0}
+.board h2{font-family:var(--display);font-size:20px;margin:0}
+.board .sub{font-size:13px;color:var(--muted);margin:0}
+.charts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+@media (max-width:760px){.charts{grid-template-columns:minmax(0,1fr)}}
+.charts figure{margin:0;min-width:0}
+.charts figcaption{font-family:var(--display);font-weight:700;font-size:15px}
+.charts svg{display:block;width:100%;height:auto}
+.sum{display:flex;flex-wrap:wrap;gap:8px}
+.sum span{background:var(--bg);border-radius:999px;padding:4px 12px;font-size:14px;font-variant-numeric:tabular-nums}
+.boardmode header,.boardmode .idbar,.boardmode .top,.boardmode .q{display:none}
+.boardmode .board{font-size:17px}
 </style>
 </head>
 <body>
@@ -69,6 +85,12 @@ button:focus-visible{outline:3px solid var(--fg);outline-offset:2px}
     <p class="lead">ウィスコンシンカード分類課題をもとにした体験版です。配られたカードを，上の4枚のどれかの仲間に分けてください。分け方のルール（色・形・数のどれか）は教えません。手がかりは「正しい」「ちがう」だけです。しばらくすると，<b>ルールが予告なしに変わります</b>。</p>
   </header>
 
+  <section class="idbar">
+    <label for="sid">学籍番号</label>
+    <input id="sid" autocomplete="off" inputmode="latin" placeholder="例：e125001">
+    <span class="st" id="sidst">結果を送信するときに使います</span>
+  </section>
+
   <section class="top">
     <div class="table">
       <div class="keys" id="keys"></div>
@@ -77,6 +99,17 @@ button:focus-visible{outline:3px solid var(--fg);outline-offset:2px}
       <div class="hint" id="hint">上の4枚のうち，仲間だと思うカードをタップ</div>
     </div>
     <div class="panel" id="panel"></div>
+  </section>
+
+  <section class="board" id="board">
+    <h2>みんなの結果</h2>
+    <p class="sub">結果を送信すると，クラスみんなの結果（学籍番号は表示されません）に加わります。黄色（◆）があなたです。</p>
+    <div class="sum" id="sum"></div>
+    <div class="charts">
+      <figure><figcaption>達成カテゴリ数</figcaption><svg id="hist" viewBox="0 0 440 260" role="img" aria-label="達成カテゴリ数の人数分布"></svg></figure>
+      <figure><figcaption>保続エラーと達成カテゴリ数</figcaption><svg id="scat" viewBox="0 0 440 260" role="img" aria-label="保続エラーと達成カテゴリ数の散布図"></svg></figure>
+    </div>
+    <div class="btns"><button class="act" id="clBtn">みんなの結果を更新</button><span class="note" id="clMsg"></span></div>
   </section>
 
   <section class="q">
@@ -96,6 +129,13 @@ const SHAPES=['triangle','star','cross','circle'];
 const KEYS=[{c:'red',s:'triangle',n:1},{c:'green',s:'star',n:2},{c:'yellow',s:'cross',n:3},{c:'blue',s:'circle',n:4}];
 const RULES=['c','s','n'], RN={c:'色',s:'形',n:'数'};
 const MAX=64, RUN=10, CATS=6;
+const ENDPOINT='https://script.google.com/macros/s/AKfycbwJ7yUdoYbOhquIz9hZlDS46SeCqZwYgYUrtve3trLrpMBW2rmkaMKxReT60J6YdQeu/exec';
+const SID_RE=/^(e\d{6}|\d{7}|r\d{6})$/i;
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const sid=()=>$('sid').value.trim().toLowerCase(), sidOk=()=>SID_RE.test(sid());
+$('sid').value=store.get('kioku_sid')||'';
+function sidStatus(){if(sidOk()){$('sidst').textContent='OK：この学籍番号で送信します';store.set('kioku_sid',sid())}else $('sidst').textContent=$('sid').value?'形式を確認してください（例：e125001）':'結果を送信するときに使います';if(S&&S.done)renderPanel()}
+$('sid').addEventListener('input',sidStatus);
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 function shape(s,x,y,r,col){const f=`var(--${col})`;
   if(s==='circle')return `<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"/>`;
@@ -107,9 +147,9 @@ function cardSvg(k){return `<svg viewBox="0 0 100 133" aria-hidden="true">${POS[
 function label(k){return `${CN[k.c]}・${{triangle:'三角',star:'星',cross:'十字',circle:'丸'}[k.s]}・${k.n}個`}
 
 let S;
-function newGame(){S={i:0,rule:0,run:0,cats:0,err:0,pers:0,prev:null,hist:[],first:null,done:false,busy:false,card:null};
+function newGame(){S={i:0,rule:0,run:0,cats:0,err:0,pers:0,prev:null,hist:[],first:null,done:false,busy:false,card:null,sent:false};
   const deck=[];COLORS.forEach(c=>SHAPES.forEach(s=>[1,2,3,4].forEach(n=>deck.push({c,s,n}))));
-  S.deck=deck.sort(()=>Math.random()-.5);renderKeys();next();renderPanel()}
+  S.deck=deck.sort(()=>Math.random()-.5);renderKeys();next();renderPanel();drawClass()}
 function renderKeys(){$('keys').innerHTML=KEYS.map((k,i)=>`<button class="card" data-i="${i}" aria-label="見本カード${i+1}：${label(k)}">${cardSvg(k)}</button>`).join('');
   document.querySelectorAll('#keys .card').forEach(b=>b.onclick=()=>choose(+b.dataset.i))}
 function next(){if(S.i>=MAX||S.cats>=CATS){finish();return}S.card=S.deck[S.i];$('deal').innerHTML=`<div class="card" style="cursor:default" aria-label="配られたカード：${label(S.card)}">${cardSvg(S.card)}</div>`}
@@ -127,10 +167,46 @@ function renderPanel(){const hist=S.hist.map(h=>`<i class="${h.ok?'ok':'ng'}${h.
   ${S.done?`<div class="stat"><b>${S.err}</b><span>まちがいの数</span></div><div class="stat"><b>${S.pers}</b><span>保続エラー</span></div>`:''}</div>
   <div><p class="note">1マスが1枚（緑＝正しい，赤＝ちがう，青い枠＝そこでルールが変わった）</p><div class="hist">${hist||'<span class="note">まだありません</span>'}</div></div>
   ${S.done?`<div class="reveal">ルールは「${RULES.map(r=>RN[r]).join(' → ')} → …」の順に，10回続けて正解すると変わっていました。<br>あなたは <b>${S.cats}</b> カテゴリ達成しました${S.first!==null?`（最初のルールに気づくまで ${S.first} 枚）`:''}。<br>保続エラー（ルールが変わったあとも前のルールで分けたまちがい）は <b>${S.pers}</b> 回でした。</div>`:''}
-  <div class="btns"><button class="act${S.done?' primary':''}" id="again">${S.done?'もう一度やる':'最初からやり直す'}</button></div>`;
-  $('again').onclick=newGame}
-function finish(){S.done=true;$('deal').innerHTML='';$('hint').textContent='おしまい！ 右（下）の結果を見てみましょう';document.querySelectorAll('#keys .card').forEach(b=>b.disabled=true);renderPanel()}
-newGame();
+  ${S.done?`<div class="btns"><button class="act primary" id="send" ${S.sent?'disabled':''}>${S.sent?'送信しました':'結果を送信する'}</button><span class="note" id="sendMsg">${sidOk()?'':'上で学籍番号を入力してから送信してください'}</span></div>`:''}
+  <div class="btns"><button class="act" id="again">${S.done?'もう一度やる':'最初からやり直す'}</button></div>`;
+  $('again').onclick=newGame;if($('send'))$('send').onclick=send}
+async function send(){const m=$('sendMsg');if(!sidOk()){m.textContent='学籍番号を確認してください（例：e125001）';$('sid').focus();return}
+  $('send').disabled=true;m.textContent='送信中…';
+  try{await fetch(ENDPOINT,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({sid:sid(),task:'wcst',a:S.cats,b:S.pers,type:String(S.err),report:S.first===null?'':String(S.first),order:''})});
+    S.sent=true;$('send').textContent='送信しました';m.textContent=`学籍番号 ${sid()} で送信しました`;setTimeout(loadClass,1500)}
+  catch(e){$('send').disabled=false;m.textContent='送信できませんでした。通信を確認して，もう一度押してください。'}}
+let classData=[];
+async function loadClass(){const m=$('clMsg');m.textContent='読み込み中…';
+  try{const r=await fetch(ENDPOINT+'?task=wcst&t='+Date.now());classData=(await r.json()).map(p=>({c:+p.a,p:+p.b,e:+p.type})).filter(p=>!isNaN(p.c));m.textContent=`${classData.length}人分（${new Date().toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit'})} 更新）`}
+  catch(e){m.textContent='読み込めませんでした'}
+  drawClass()}
+$('clBtn').onclick=loadClass;
+function drawClass(){const d=classData,me=S&&S.done?{c:S.cats,p:S.pers}:null;
+  const W=440,H=260,L=48,R=12,T=14,B=44,txt=(x,y,t,a='middle',sz=13,col='var(--muted)')=>`<text x="${x}" y="${y}" text-anchor="${a}" font-size="${sz}" fill="${col}" font-family="var(--mono)">${t}</text>`;
+  const mean=k=>d.length?(d.reduce((s,p)=>s+p[k],0)/d.length):null;
+  $('sum').innerHTML=d.length?`<span>${d.length}人</span><span>平均カテゴリ数 ${mean('c').toFixed(1)}</span><span>平均保続エラー ${mean('p').toFixed(1)}</span><span>平均まちがい ${mean('e').toFixed(1)}</span>`:'';
+  /* ヒストグラム */
+  const cnt=Array(7).fill(0);d.forEach(p=>cnt[Math.max(0,Math.min(6,p.c))]++);const top=Math.max(4,...cnt);const step=top>10?5:top>4?2:1;
+  const bw=(W-L-R)/7,Y=v=>H-B-v/top*(H-T-B);let s='';
+  for(let v=0;v<=top;v+=step)s+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/>`+txt(L-8,Y(v)+4,v,'end');
+  cnt.forEach((n,i)=>{const x=L+i*bw;const mine=me&&me.c===i;if(n)s+=`<rect x="${x+bw*.15}" y="${Y(n)}" width="${bw*.7}" height="${Y(0)-Y(n)}" rx="3" fill="${mine?'var(--yellow)':'var(--accent)'}"/>`+txt(x+bw/2,Y(n)-5,n+'人','middle',12,'var(--fg)');
+    s+=txt(x+bw/2,H-B+18,i,'middle',14,mine?'var(--fg)':'var(--muted)')});
+  s+=`<text x="${(L+W-R)/2}" y="${H-6}" text-anchor="middle" font-size="13" fill="var(--muted)">達成カテゴリ数（ルールを見つけた回数）</text><text x="12" y="${(T+H-B)/2}" text-anchor="middle" font-size="13" fill="var(--muted)" transform="rotate(-90 12 ${(T+H-B)/2})">人数</text>`;
+  if(!d.length)s+=`<text x="${(L+W-R)/2}" y="${(T+H-B)/2}" text-anchor="middle" font-size="15" fill="var(--muted)">まだ結果がありません</text>`;
+  $('hist').innerHTML=s;
+  /* 散布図 */
+  const pm=Math.max(10,...d.map(p=>p.p),me?me.p:0);const pmax=Math.ceil(pm/5)*5;
+  const X=v=>L+v/pmax*(W-L-R),Y2=v=>H-B-v/6*(H-T-B);s='';
+  for(let v=0;v<=6;v++)s+=`<line x1="${L}" x2="${W-R}" y1="${Y2(v)}" y2="${Y2(v)}" stroke="var(--line)"/>`+txt(L-8,Y2(v)+4,v,'end');
+  for(let v=0;v<=pmax;v+=5)s+=txt(X(v),H-B+18,v);
+  const seen={};d.forEach(p=>{const k=p.p+'_'+p.c;const j=(seen[k]=(seen[k]||0)+1)-1;const dx=(j%5-2)*5*(j?1:0),dy=Math.floor(j/5)*5;s+=`<circle cx="${X(p.p)+dx}" cy="${Y2(p.c)-dy}" r="6" fill="var(--accent)" fill-opacity=".5"/>`});
+  if(me){const x=X(me.p),y=Y2(me.c);s+=`<polygon points="${x},${y-10} ${x+10},${y} ${x},${y+10} ${x-10},${y}" fill="var(--yellow)" stroke="var(--fg)" stroke-width="1.5"/>`}
+  s+=`<text x="${(L+W-R)/2}" y="${H-6}" text-anchor="middle" font-size="13" fill="var(--muted)">保続エラー（前のルールのままのまちがい）</text><text x="12" y="${(T+H-B)/2}" text-anchor="middle" font-size="13" fill="var(--muted)" transform="rotate(-90 12 ${(T+H-B)/2})">達成カテゴリ数</text>`;
+  if(!d.length)s+=`<text x="${(L+W-R)/2}" y="${(T+H-B)/2}" text-anchor="middle" font-size="15" fill="var(--muted)">まだ結果がありません</text>`;
+  $('scat').innerHTML=s}
+function finish(){S.done=true;$('deal').innerHTML='';$('hint').textContent='おしまい！ 右（下）の結果を見てみましょう';document.querySelectorAll('#keys .card').forEach(b=>b.disabled=true);renderPanel();drawClass()}
+if(location.hash==='#board'){document.documentElement.classList.add('boardmode');setInterval(loadClass,15000)}
+newGame();sidStatus();loadClass();
 })();
 </script>
 </body>
