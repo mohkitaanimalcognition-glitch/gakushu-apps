@@ -136,13 +136,13 @@ function panel(h){$('panel').innerHTML=h}
 const pct=x=>x==null?'–':Math.round(x*100)+'%';
 
 /* ====== 課題0：遅延見本合わせ ====== */
-/* 見本（4×4の模様）→ 遅延（0・2・4・8秒）→ 比較3つから見本と同じものを選ぶ */
-const DM_DELAYS=[0,2,4,8], DM_PER=4, DM_PRAC=2, DM_SHOW=1000;
+/* 見本（4×4の模様）をタップ → 遅延（0・2・5・10秒）→ 比較3つから見本と同じものを選ぶ（甲南9wの見本合わせ実験室と同じ遅延・回数） */
+const DM_DELAYS=[0,2,5,10], DM_PER=5, DM_PRAC=2;
 function renderDm(){const M=S.dm;
   if(!M||M.phase==='intro'){
     screen(`<div><div class="big">遅延見本合わせ</div><p class="small">見本の模様を覚えて，<br>少し時間がたってから同じ模様を選びます</p></div>`);
-    panel(`<h2>やり方</h2><p>見本の模様が<b>1秒</b>出て消えます。そのあと，<b>0〜8秒</b>まってから3つの模様が出るので，見本と<b>同じもの</b>を選んでください。</p>
-      <p>まつ時間（遅延時間）は，回によってちがいます。練習${DM_PRAC}回のあと，本番${DM_DELAYS.length*DM_PER}回です（2分くらい）。</p>
+    panel(`<h2>やり方</h2><p>見本の模様をよく見て，覚えたら<b>見本をタップ</b>します（ハトが見本をつつくのと同じです）。見本が消え，<b>0〜10秒</b>まってから3つの模様が出るので，見本と<b>同じもの</b>を選んでください。</p>
+      <p>まつ時間（遅延時間）は，回によってちがいます。練習${DM_PRAC}回のあと，本番${DM_DELAYS.length*DM_PER}回です（3分くらい）。</p>
       <div class="btns"><button class="act primary" id="go">はじめる</button></div>`);
     $('go').onclick=()=>{S.dm={phase:'run',test:[]};runDm()};return}
   if(M.phase==='done'){const by=d=>acc(M.test.filter(t=>t.d===d).map(t=>t.ok));const r=DM_DELAYS.map(by);M.r=r;
@@ -162,15 +162,15 @@ function dmChart(r){const W=320,H=230,L=46,R=14,T=16,B=44,X=i=>L+i*(W-L-R)/(r.le
   return g+`<text x="${(L+W-R)/2}" y="${H-6}" text-anchor="middle" font-size="12" fill="#cfc7bc">遅延時間</text></svg>`}
 async function runDm(){S.running=true;const M=S.dm;
   for(let i=0;i<DM_PRAC;i++)await dmTrial(0,true,`練習 ${i+1} / ${DM_PRAC}`);
-  screen(`<div><div class="big">本番スタート</div><p class="small">ここからは正解は出ません</p></div>`);panel(`<h2>本番</h2><p>見本は1秒で消えます。まつ時間は回によってちがいます。</p>`);await sleep(1600);
+  screen(`<div><div class="big">本番スタート</div><p class="small">ここからは正解は出ません</p></div>`);panel(`<h2>本番</h2><p>見本をタップすると消えます。まつ時間は回によってちがいます。</p>`);await sleep(1600);
   const seq=shuffle(DM_DELAYS.flatMap(d=>Array(DM_PER).fill(d)));
   for(let i=0;i<seq.length;i++)M.test.push({d:seq[i],ok:await dmTrial(seq[i],false,`本番 ${i+1} / ${seq.length}`)});
   S.running=false;M.phase='done';render()}
 function dmTrial(delay,prac,label){return new Promise(async res=>{
   if(prac)panel(`<h2>練習</h2><p>見本と同じ模様を選びます。練習ではすぐに選択肢が出て，まちがえると正しい答えが表示されます。</p>`);
   const bar=`<div class="bar"><span>${label}</span><span></span></div>`;const p=rand();
-  screen(`${bar}<div><p class="small">見本</p>${pat(p,'sample','tabindex="-1"')}</div>`);
-  await sleep(DM_SHOW);
+  screen(`${bar}<div><p class="small">見本：覚えたらタップ</p>${pat(p,'sample','id="smp"')}</div>`);
+  await new Promise(r=>$('smp').onclick=r);
   if(delay){screen(`${bar}<div class="small">…</div>`);await sleep(delay*1000)}
   const opts=shuffle([{p,ok:true},{p:near(p,2),ok:false},{p:near(p,3),ok:false}]);
   screen(`${bar}<div><p class="small">見本と同じ模様はどれ？</p><div class="choices">${opts.map((o,i)=>pat(o.p,'sample',`data-i="${i}"`)).join('')}</div></div>`);
@@ -292,7 +292,7 @@ function dfTrial(type,label){return new Promise(async res=>{
   const ok=opts[i].ok;screen(`${bar}<div class="fb ${ok?'ok':'ng'}">${ok?'○ 正解':'× ちがいます'}</div>`);await sleep(700);screen(bar);await sleep(400);res(ok)})}
 
 function renderMoodle(){$('moodle').innerHTML='<h2>Moodleで答えよう</h2><ol>'+({
-  dm:'<li>遅延時間ごと（0秒・2秒・4秒・8秒）の正答率を入力してください。</li><li>遅延時間が長くなると，正答率はどう変わりましたか？ ハトの遅延見本合わせの結果とくらべて，気づいたことを書いてください。</li>',
+  dm:'<li>遅延時間0秒，2秒，5秒，10秒それぞれの正答率を書いてください。</li>',
   code:'<li>見本の色ごと（青・オレンジ・赤）の正答率を入力してください。</li><li>あなたは回顧的符号化と予見的符号化のどちらのタイプでしたか？ 実際にどうやって覚えていたかとあわせて答えてください。</li>',
   df:'<li>あなたの「覚えてね試行」と「テスト試行」の正答率を入力してください。</li><li>2つの成績に差はありましたか？ リハーサルということばを使って，その理由を説明してください。</li>'})[S.tab]+'</ol>'}
 
