@@ -92,7 +92,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--fg);outline-off
 <div class="wrap">
   <header>
     <h1>記憶実験室</h1>
-    <p class="lead">授業で学んだハトの記憶の実験を，自分で体験します。「遅延見本合わせ」「あなたはどちらの符号化？」「系列位置効果」「志向性忘却」の4つです。上のタブで切りかえてください。結果はMoodleに入力してください。</p>
+    <p class="lead">授業で学んだハトの記憶の実験を，自分で体験します。「遅延見本合わせ」「あなたはどちらの符号化？」「系列位置効果」「志向性忘却」の4つです。上のタブで切りかえてください。結果はTALESに入力してください。</p>
   </header>
 
 
@@ -111,7 +111,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--fg);outline-off
 
 <script>
 (function(){
-/* 帝塚山版：学籍番号の入力なし。結果は送信せず，Moodleに入力してもらう */
+/* 帝塚山版：学籍番号の入力なし。結果は送信せず，TALESに入力してもらう */
 
 const $=id=>document.getElementById(id);
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -291,13 +291,13 @@ function dfTrial(type,label){return new Promise(async res=>{
   const i=await new Promise(r=>document.querySelectorAll('#screen .choices .pat').forEach(b=>b.onclick=()=>r(+b.dataset.i)));
   const ok=opts[i].ok;screen(`${bar}<div class="fb ${ok?'ok':'ng'}">${ok?'○ 正解':'× ちがいます'}</div>`);await sleep(700);screen(bar);await sleep(400);res(ok)})}
 
-function renderMoodle(){$('moodle').innerHTML='<h2>Moodleで答えよう</h2><ol>'+({
+function renderMoodle(){$('moodle').innerHTML='<h2>TALESで答えよう</h2><ol>'+({
   dm:'<li>遅延時間0秒，2秒，5秒，10秒それぞれの正答率を書いてください。</li>',
   code:'<li>見本の色ごと（青・オレンジ・赤）の正答率を入力してください。</li><li>あなたは回顧的符号化と予見的符号化のどちらのタイプでしたか？ 実際にどうやって覚えていたかとあわせて答えてください。</li>',
   df:'<li>あなたの「覚えてね試行」と「テスト試行」の正答率を入力してください。</li><li>2つの成績に差はありましたか？ リハーサルということばを使って，その理由を説明してください。</li>'})[S.tab]+'</ol>'}
 
 function showKei(on){$('keiBox').hidden=!on;$('mainTop').hidden=on;$('moodle').hidden=on;
-  const f=$('keiFrame');if(on&&f.getAttribute('src')==='about:blank')f.src='keiretsu.html?embed=1'}
+  const f=$('keiFrame');if(on&&f.getAttribute('src')==='about:blank')f.src='keiretsu_tz.html?embed=1'}
 function fitKei(){const f=$('keiFrame');try{const d=f.contentDocument;if(d&&d.body){const h=Math.ceil(d.body.getBoundingClientRect().height)+8;if(h>100&&Math.abs(h-f.offsetHeight)>4)f.style.height=h+'px'}}catch(e){}}
 setInterval(()=>{if(S.tab==='kei')fitKei()},500);
 function render(){renderTabs();showKei(S.tab==='kei');if(S.tab==='kei')return;if(!S.running){({dm:renderDm,code:renderCode,df:renderDf})[S.tab]()}renderMoodle()}

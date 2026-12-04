@@ -232,7 +232,7 @@ const STEPS = [
     const t1 = pct(S.t1.filter(r => r.ok).length, S.t1.length);
     const gl = S.t2.filter(r => r.choice === "global").length, lo = S.t2.filter(r => r.choice === "local").length, ot = S.t2.length - gl - lo;
     const g = pct(gl, S.t2.length);
-    head("結果", "Moodle課題に、下の2つの数字を入力しよう。");
+    head("結果", "TALESの課題に、下の2つの数字を入力しよう。");
     blank(""); badge("");
     const sub2 = m => { const a = S.t2.filter(r => r.mode === m); return [a.filter(r => r.choice === "global").length, a.length]; };
     const [jg, jn] = sub2("J"), [yg, yn] = sub2("Y");
