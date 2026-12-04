@@ -1,0 +1,289 @@
+<!doctype html><html lang="ja"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>ランドマークラボ</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=Zen+Kaku+Gothic+Antique:wght@700;900&display=swap">
+<style>
+/* 1画面1ステップ：説明 → 訓練 → テスト1 → テスト2 → 結果 */
+:root {
+  --bg: #eef1f4; --surface: #ffffff; --fg: #1d2731; --muted: #5a6876; --line: #d3dae1;
+  --accent: #0b6fb3; --accent-ink: #ffffff; --accent-soft: #e3f0fa;
+  --mark: #e03253; --mark-soft: #fde9ed; --ok: #1a7f37; --ok-soft: #e5f4e9;
+  --field: #f4ecd8;
+  --font-display: "Zen Kaku Gothic Antique", "Hiragino Sans", "Yu Gothic", sans-serif;
+  --font-body: "BIZ UDPGothic", "Hiragino Sans", "Yu Gothic", "Meiryo", sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #141a20; --surface: #1d252d; --fg: #e6ebf0; --muted: #9aa8b5; --line: #33404c;
+    --accent: #5aaee8; --accent-ink: #0d1a24; --accent-soft: #1b2e3d;
+    --mark: #ff6f8a; --mark-soft: #3a1f27; --ok: #5ccb7c; --ok-soft: #1c3324;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #141a20; --surface: #1d252d; --fg: #e6ebf0; --muted: #9aa8b5; --line: #33404c;
+  --accent: #5aaee8; --accent-ink: #0d1a24; --accent-soft: #1b2e3d;
+  --mark: #ff6f8a; --mark-soft: #3a1f27; --ok: #5ccb7c; --ok-soft: #1c3324;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 17px; line-height: 1.75;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 18px 40px;
+}
+.wrap { max-width: 560px; margin: 0 auto; display: grid; gap: 14px; }
+header h1 { font-family: var(--font-display); font-weight: 900; font-size: clamp(24px, 6vw, 30px); margin: 0; }
+header p { margin: 0; color: var(--muted); font-size: 14.5px; }
+.progress { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.progress div { text-align: center; font-size: 13px; font-weight: 700; padding: 4px 0; border-radius: 8px; background: var(--surface); color: var(--muted); border: 1px solid var(--line); }
+.progress div.now { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.progress div.done { color: var(--accent); border-color: var(--accent); }
+.q { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; display: grid; gap: 6px; }
+.q h2 { font-family: var(--font-display); font-size: 22px; margin: 0; line-height: 1.5; text-wrap: balance; }
+.q p { margin: 0; }
+.stage { background: var(--field); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; touch-action: manipulation; user-select: none; position: relative; }
+.stage svg { display: block; width: 100%; height: auto; }
+.badge { position: absolute; top: 8px; right: 8px; background: rgba(29, 39, 49, .85); color: #fff; font-weight: 700; font-size: 15px; padding: 2px 12px; border-radius: 999px; font-variant-numeric: tabular-nums; }
+.badge:empty { display: none; }
+.actions { display: grid; gap: 8px; }
+button { font: inherit; font-weight: 700; font-size: 17px; border-radius: 12px; cursor: pointer; padding: 12px 14px; border: 2px solid var(--accent); background: var(--surface); color: var(--accent); }
+button.primary { background: var(--accent); color: var(--accent-ink); }
+button:disabled { cursor: default; opacity: .55; }
+button:focus-visible { outline: 3px solid var(--mark); outline-offset: 2px; }
+.ans { border-radius: 12px; padding: 12px 14px; background: var(--accent-soft); display: grid; gap: 4px; }
+.ans b.h { color: var(--accent); }
+.ans.ok { background: var(--ok-soft); } .ans.ok b.h { color: var(--ok); }
+.key { font-family: var(--font-display); font-weight: 900; color: var(--mark); }
+.big { font-family: var(--font-display); font-weight: 900; font-size: 34px; line-height: 1.3; font-variant-numeric: tabular-nums; }
+.nav { display: grid; grid-template-columns: 1fr 2fr; gap: 8px; }
+.nav button { border-radius: 999px; }
+.score { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.score .q { text-align: center; }
+.score .lab { font-size: 14px; color: var(--muted); font-weight: 700; }
+.think { border: 2px dashed var(--accent); border-radius: 14px; padding: 12px 14px; background: var(--surface); }
+.think ol { margin: 4px 0 0; padding-left: 1.3em; }
+.think li { margin: 4px 0; }
+.note { font-size: 13.5px; color: var(--muted); }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>ランドマークラボ</h1>
+    <p>比較認知心理学「動物の空間認知」 ハトの複数ランドマーク実験（Ushitani &amp; Jitsumori, 2011）を体験</p>
+  </header>
+  <div class="progress" id="progress"></div>
+  <section class="q" aria-live="polite"><h2 id="title"></h2><p id="body"></p></section>
+  <div class="stage"><svg id="disp" viewBox="0 0 360 360" role="img" aria-label="探索画面"></svg><span class="badge" id="badge"></span></div>
+  <div class="actions" id="actions"></div>
+  <div class="ans" id="ans" hidden></div>
+  <div class="nav"><button id="back">戻る</button><button class="primary" id="next">次へ</button></div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const svg = $("disp");
+const D = 92;          // ランドマーク間の距離（＝ゴールまでの距離）
+const HIT = 26;        // 正解とみなす距離
+const rad = a => a * Math.PI / 180;
+const rot = (v, a) => [v[0] * Math.cos(rad(a)) - v[1] * Math.sin(rad(a)), v[0] * Math.sin(rad(a)) + v[1] * Math.cos(rad(a))];
+const add = (a, b) => [a[0] + b[0], a[1] + b[1]], sub = (a, b) => [a[0] - b[0], a[1] - b[1]];
+const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+/* 配置：基本形は J（左上）・Y（右上）・ゴール（下）の正三角形。
+   グローバル手がかり＝J→Y→ゴールの三角形の位置関係，ローカル手がかり＝J と Y の「お尻」の向き。 */
+function layout(angle, mode) {
+  // mode: "ok"（一致），"J"（J-consistent：Jだけが正しいゴールを向く），"Y"（Y-consistent：J と Y の位置を入れかえ，Yだけが正しいゴールを向く）
+  let J = [0, 0], Y = [D, 0];
+  if (mode === "Y") [J, Y] = [Y, J];
+  const G = add(J, rot(sub(Y, J), 60));       // グローバルに正しいゴール
+  const G2 = add(J, rot(sub(Y, J), -60));     // 三角形を反対側に折り返した位置
+  let tJ = G, tY = G;                          // それぞれのお尻が向く先
+  if (mode === "J") tY = G2;
+  if (mode === "Y") tJ = G2;
+  let pts = { J, Y, G, G2, tJ, tY };
+  const c = [(J[0] + Y[0] + G[0] + G2[0]) / 4, (J[1] + Y[1] + G[1] + G2[1]) / 4];
+  for (const k in pts) pts[k] = rot(sub(pts[k], c), angle);
+  // 画面の中に収まる範囲でランダムに平行移動
+  const xs = Object.values(pts).map(p => p[0]), ys = Object.values(pts).map(p => p[1]);
+  const m = 34, minX = m - Math.min(...xs), maxX = 360 - m - Math.max(...xs), minY = m - Math.min(...ys), maxY = 360 - m - Math.max(...ys);
+  const off = [minX + Math.random() * Math.max(0, maxX - minX), minY + Math.random() * Math.max(0, maxY - minY)];
+  for (const k in pts) pts[k] = add(pts[k], off);
+  return pts;
+}
+function glyph(ch, p, target) {
+  const v = sub(target, p), a = Math.atan2(v[1], v[0]) * 180 / Math.PI - 90; // 文字の「下（お尻）」をtargetに向ける
+  return `<text x="0" y="0" transform="translate(${p[0]} ${p[1]}) rotate(${a})" text-anchor="middle" dominant-baseline="central" font-family="Arial Black, Arial, sans-serif" font-weight="900" font-size="46" fill="#1d1d1d">${ch}</text>`;
+}
+function draw(L, o = {}) {
+  let g = "";
+  for (let x = 30; x < 360; x += 30) for (let y = 30; y < 360; y += 30) g += `<circle cx="${x}" cy="${y}" r="1.6" fill="#b9ab8a"/>`;
+  if (o.lines) {
+    g += `<polygon points="${L.J} ${L.Y} ${L.G}" fill="none" stroke="#0b6fb3" stroke-width="2" stroke-dasharray="5 4"/>`;
+    g += `<line x1="${L.J[0]}" y1="${L.J[1]}" x2="${L.tJ[0]}" y2="${L.tJ[1]}" stroke="#e03253" stroke-width="2" stroke-dasharray="2 4"/>`;
+    g += `<line x1="${L.Y[0]}" y1="${L.Y[1]}" x2="${L.tY[0]}" y2="${L.tY[1]}" stroke="#e03253" stroke-width="2" stroke-dasharray="2 4"/>`;
+  }
+  g += glyph("J", L.J, L.tJ) + glyph("Y", L.Y, L.tY);
+  if (o.goal) g += `<circle cx="${L.G[0]}" cy="${L.G[1]}" r="9" fill="#8a8a8a" stroke="#fff" stroke-width="2"/>`;
+  if (o.labels) {
+    const lab = (from, to, t) => { const v = sub(to, from), n = Math.hypot(...v), q = add(to, [v[0] / n * 22, v[1] / n * 22]);
+      return `<text x="${q[0]}" y="${q[1] + 5}" text-anchor="middle" font-size="14" font-weight="700" fill="#e03253">${t}</text>`; };
+    g += lab(L.J, L.tJ, "Jの先") + lab(L.Y, L.tY, "Yの先");
+  }
+  if (o.tap) g += `<circle cx="${o.tap[0]}" cy="${o.tap[1]}" r="7" fill="none" stroke="${o.tapColor || "#0b6fb3"}" stroke-width="3"/><circle cx="${o.tap[0]}" cy="${o.tap[1]}" r="2" fill="${o.tapColor || "#0b6fb3"}"/>`;
+  svg.innerHTML = g;
+}
+function blank(msg) { svg.innerHTML = msg ? `<text x="180" y="186" text-anchor="middle" font-size="26" font-weight="700" fill="#5a6876">${msg}</text>` : ""; }
+function svgPoint(e) { const r = svg.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * 360, (e.clientY - r.top) / r.height * 360]; }
+function badge(t) { $("badge").textContent = t || ""; }
+
+/* ---------- 共通部品 ---------- */
+function head(t, b) { $("title").innerHTML = t; $("body").innerHTML = b || ""; $("body").hidden = !b; }
+function answer(kind, h, html) { const a = $("ans"); a.className = "ans " + (kind || ""); a.hidden = false; a.innerHTML = `<b class="h">${h}</b><span>${html}</span>`; }
+function startButton(label, fn) { $("actions").innerHTML = ""; const b = document.createElement("button"); b.className = "primary"; b.textContent = label; b.onclick = () => { b.remove(); fn(); }; $("actions").appendChild(b); }
+let tap = null, timer = null;
+svg.addEventListener("pointerdown", e => { if (tap) tap(svgPoint(e)); });
+function stopAll() { clearTimeout(timer); tap = null; }
+
+/* trials: [{angle, mode}]。feedback=true の訓練ではゴールを見せる */
+function runTrials(trials, feedback, onEach, done) {
+  let k = 0;
+  const one = () => {
+    if (k >= trials.length) { done(); return; }
+    const t = trials[k], L = layout(t.angle, t.mode);
+    blank("＋"); badge(`${k + 1} / ${trials.length}`);
+    timer = setTimeout(() => {
+      draw(L);
+      tap = p => {
+        tap = null;
+        const r = { ...t, dG: dist(p, L.G), dG2: dist(p, L.G2), ok: dist(p, L.G) <= HIT };
+        r.choice = Math.min(r.dG, r.dG2) > HIT * 1.6 ? "other" : (r.dG <= r.dG2 ? "global" : "local");
+        onEach(r);
+        if (feedback) {
+          draw(L, { goal: true, tap: p, tapColor: r.ok ? "#1a7f37" : "#e03253" });
+          if (r.ok) { badge("正解！ そこがゴール"); timer = setTimeout(() => { k++; one(); }, 800); }
+          else {
+            // まちがえたときは，灰色の点（ゴール）をタップしてから次へ進む
+            badge("ちがうよ。灰色の点（ゴール）をタップしよう");
+            tap = q => {
+              if (dist(q, L.G) > HIT) { badge("灰色の点をタップしよう"); return; }
+              tap = null; draw(L, { goal: true, tap: q, tapColor: "#1a7f37" }); badge("そこがゴール！");
+              timer = setTimeout(() => { k++; one(); }, 700);
+            };
+          }
+        } else {
+          draw(L, { tap: p }); timer = setTimeout(() => { k++; one(); }, 350);
+        }
+      };
+    }, 500);
+  };
+  one();
+}
+
+/* ---------- 状態 ---------- */
+const TRAIN_ANG = [0, 120, 240, 60, 180];   // 実験1のa〜e
+const S = { train: [], t1: [], t2: [] };
+const pct = (n, d) => d ? Math.round(n / d * 100) : 0;
+
+const PARTS = ["説明", "訓練", "テスト1", "テスト2", "結果"];
+const STEPS = [
+  { part: 0, run() {
+    head("見えないゴールをさがそう", "画面には <b>J</b> と <b>Y</b> の2つの目印（ランドマーク）があります。ゴールは<b>見えません</b>。<br>ゴールの場所は、いつも J と Y との関係で決まっています。ハトと同じように、正解のフィードバックをたよりに、その関係を見つけよう。");
+    const L0 = layout(0, "ok"); draw(L0, { goal: true }); badge("例：灰色の点がゴール。タップしてみよう");
+    tap = q => { if (dist(q, L0.G) <= HIT) { draw(L0, { goal: true, tap: q, tapColor: "#1a7f37" }); badge("そう、そこがゴール！"); } else badge("灰色の点をタップしてみよう"); };
+    $("actions").innerHTML = ""; $("next").disabled = false;
+  }},
+  { part: 1, run() {
+    head("訓練：ゴールだと思う場所をタップ", "J と Y の配置は、いろいろな角度（a〜eの5種類）で出てきます。タップするとゴール（灰色の点）が表示されます。まちがえたときは、灰色の点をタップすると次に進みます（15回）。");
+    blank(""); badge("");
+    startButton("スタート", () => { S.train = [];
+      const trials = shuffle(TRAIN_ANG.flatMap(a => [0, 1, 2].map(() => ({ angle: a, mode: "ok" }))));
+      runTrials(trials, true, r => S.train.push(r), () => {
+        const n = S.train.filter(r => r.ok).length, last = S.train.slice(-5).filter(r => r.ok).length;
+        badge(""); blank("訓練おわり");
+        answer(n >= 10 ? "ok" : "", `正解 ${n} / 15（最後の5回で ${last} / 5）`, "ゴールの場所のルールはわかったかな？ 次はテストです。テストでは正解は表示されません。");
+        $("next").disabled = false; }); });
+  }},
+  { part: 2, run() {
+    head("テスト1：初めて見る角度", "訓練では出てこなかった角度（f：300°）で J と Y が出てきます。ゴールだと思う場所をタップしよう（5回・正解は表示されません）。");
+    blank(""); badge("");
+    startButton("スタート", () => { S.t1 = [];
+      runTrials(Array.from({ length: 5 }, () => ({ angle: 300, mode: "ok" })), false, r => S.t1.push(r), () => {
+        badge(""); blank("テスト1おわり");
+        answer("ok", "テスト1おわり", "結果は最後にまとめて表示します。"); $("next").disabled = false; }); });
+  }},
+  { part: 3, run() {
+    head("テスト2：少しようすがちがう配置", "今度は J と Y の向きや並び方が、訓練のときと少しちがいます。それでも、ゴールだと思う場所を<b>1か所</b>タップしよう（10回・正解は表示されません）。");
+    blank(""); badge("");
+    startButton("スタート", () => { S.t2 = [];
+      const ang = shuffle([0, 60, 120, 180, 240, 300, 0, 120, 240, 300]);
+      const trials = shuffle([...Array(5)].map((_, i) => ({ angle: ang[i], mode: "J" })).concat([...Array(5)].map((_, i) => ({ angle: ang[i + 5], mode: "Y" }))));
+      runTrials(trials, false, r => S.t2.push(r), () => {
+        badge(""); blank("テスト2おわり");
+        answer("ok", "テスト2おわり", "「次へ」で結果を見よう。"); $("next").disabled = false; }); });
+  }},
+  { part: 4, run() {
+    const t1 = pct(S.t1.filter(r => r.ok).length, S.t1.length);
+    const gl = S.t2.filter(r => r.choice === "global").length, lo = S.t2.filter(r => r.choice === "local").length, ot = S.t2.length - gl - lo;
+    const g = pct(gl, S.t2.length);
+    head("結果", "Moodle課題に、下の2つの数字を入力しよう。");
+    blank(""); badge("");
+    const sub2 = m => { const a = S.t2.filter(r => r.mode === m); return [a.filter(r => r.choice === "global").length, a.length]; };
+    const [jg, jn] = sub2("J"), [yg, yn] = sub2("Y");
+    svg.innerHTML = barChart(jn ? jg / jn : 0, yn ? yg / yn : 0);
+    $("actions").innerHTML = `
+      <div class="score">
+        <div class="q"><span class="lab">テスト1の正答率</span><span class="big">${t1}％</span><span class="note">${S.t1.filter(r => r.ok).length} / ${S.t1.length} 回正解</span></div>
+        <div class="q"><span class="lab">テスト2でグローバルな手がかりを使った割合</span><span class="big">${g}％</span><span class="note">${gl} / ${S.t2.length} 回</span></div>
+      </div>
+      <p class="note">テスト2の内訳：グローバルな手がかりの場所 ${gl}回、ローカルな手がかり（もう一方の先）${lo}回、どちらでもない場所 ${ot}回。<br>上のグラフは、J-consistent（Jの先が正しいゴール）とY-consistent（Yの先が正しいゴール）のそれぞれで、正しいゴールを選んだ割合です。</p>`;
+    $("next").disabled = !(S.t1.length && S.t2.length);
+  }},
+  { part: 4, run() {
+    head("種あかし：2つの手がかり", "ゴールは、<b>J・Y・ゴールが三角形になる場所</b>（<span class=key>グローバルな手がかり</span>：配置の情報）であり、同時に<b>J と Y のお尻の先</b>（<span class=key>ローカルな手がかり</span>：1つひとつの目印の情報）でもありました。");
+    draw(layout(0, "J"), { goal: true, lines: true, labels: true }); badge("テスト2の例（J-consistent）");
+    $("actions").innerHTML = `
+      <div class="q">
+        <p><b>テスト2</b>　J と Y のお尻は別々の場所を向いていました。三角形（グローバル）で考えると、正しいゴールはどちらか一方の先だけです。</p>
+        <p><b>ハトの結果</b>　Jの先が正しいとき（J-consistent）はJの先を、Yの先が正しいとき（Y-consistent）はYの先を、多く選んだ。</p>
+        <p>→ ハトはローカルな手がかりだけでなく、<b>グローバルな手がかりもちゃんと使える</b>。空間認知では、手がかりを柔軟に使い分けることができる。</p>
+      </div>
+      <div class="think"><b>考えてみよう</b><ol>
+        <li>あなたはテスト2で、どちらの手がかりを使っていましたか？ 訓練中、ゴールの場所をどんなルールで覚えていたか思い出してみよう。</li>
+        <li>テスト1で初めて見る角度でも正解できたのはなぜだろう？</li>
+        <li>ドングリを埋めたリスにとって、グローバルな手がかりとローカルな手がかりの両方を使えると、どんな得があるだろう？</li></ol></div>
+      <p class="note">※ 実際の実験では、ハトがタッチモニター上の J・Y の形のランドマークを手がかりに、見えないゴール（薄い灰色の点）をつつく訓練を受けました。このアプリは手続きを簡単にしたもので、回数・配置・図形は実験と同じではありません。</p>`;
+    $("next").disabled = true; $("next").textContent = "おわり";
+  }},
+];
+
+function barChart(pj, py) {
+  const H = 220, base = 290, x0 = 90;
+  let g = `<rect width="360" height="360" fill="#ffffff"/><text x="20" y="30" font-size="14" fill="#444">正しいゴール（グローバル）を選んだ割合</text>`;
+  [0, 50, 100].forEach(v => g += `<text x="56" y="${base - v / 100 * H + 5}" text-anchor="end" font-size="13" fill="#666">${v}</text><line x1="62" x2="340" y1="${base - v / 100 * H}" y2="${base - v / 100 * H}" stroke="#ddd"/>`);
+  [[pj, "J-consistent"], [py, "Y-consistent"]].forEach(([v, lab], i) => {
+    const x = x0 + i * 130;
+    g += `<rect x="${x}" y="${base - v * H}" width="80" height="${v * H}" fill="${i ? "#3a86c8" : "#1d1d1d"}"/><text x="${x + 40}" y="${base - v * H - 8}" text-anchor="middle" font-size="15" font-weight="700" fill="#222">${Math.round(v * 100)}％</text><text x="${x + 40}" y="${base + 22}" text-anchor="middle" font-size="14" fill="#444">${lab}</text>`;
+  });
+  return g;
+}
+
+let cur = 0;
+function render() {
+  stopAll();
+  $("progress").innerHTML = PARTS.map((p, i) => `<div class="${i < STEPS[cur].part ? "done" : i === STEPS[cur].part ? "now" : ""}">${p}</div>`).join("");
+  $("ans").hidden = true; $("actions").innerHTML = ""; $("next").disabled = true; $("next").textContent = "次へ"; $("back").disabled = cur === 0;
+  STEPS[cur].run();
+}
+$("next").addEventListener("click", () => { if (cur < STEPS.length - 1) { cur++; render(); scrollTo({ top: 0, behavior: "smooth" }); } });
+$("back").addEventListener("click", () => { if (cur > 0) { cur--; render(); } });
+render();
+</script>
+
+</body></html>
