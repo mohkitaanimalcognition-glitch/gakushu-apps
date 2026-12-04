@@ -232,7 +232,7 @@ const STEPS = [
     const t1 = pct(S.t1.filter(r => r.ok).length, S.t1.length);
     const gl = S.t2.filter(r => r.choice === "global").length, lo = S.t2.filter(r => r.choice === "local").length, ot = S.t2.length - gl - lo;
     const g = pct(gl, S.t2.length);
-    head("結果", "TALESの課題に、下の2つの数字を入力しよう。");
+    head("結果：これでおわりです", "TALESの課題に、下の2つの数字を入力しよう。");
     blank(""); badge("");
     const sub2 = m => { const a = S.t2.filter(r => r.mode === m); return [a.filter(r => r.choice === "global").length, a.length]; };
     const [jg, jn] = sub2("J"), [yg, yn] = sub2("Y");
@@ -243,23 +243,7 @@ const STEPS = [
         <div class="q"><span class="lab">テスト2でグローバルな手がかりを使った割合</span><span class="big">${g}％</span><span class="note">${gl} / ${S.t2.length} 回</span></div>
       </div>
       <p class="note">テスト2の内訳：グローバルな手がかりの場所 ${gl}回、ローカルな手がかり（もう一方の先）${lo}回、どちらでもない場所 ${ot}回。<br>上のグラフは、J-consistent（Jの先が正しいゴール）とY-consistent（Yの先が正しいゴール）のそれぞれで、正しいゴールを選んだ割合です。</p>`;
-    $("next").disabled = !(S.t1.length && S.t2.length);
-  }},
-  { part: 4, run() {
-    head("種あかし：2つの手がかり", "ゴールは、<b>J・Y・ゴールが三角形になる場所</b>（<span class=key>グローバルな手がかり</span>：配置の情報）であり、同時に<b>J と Y のお尻の先</b>（<span class=key>ローカルな手がかり</span>：1つひとつの目印の情報）でもありました。");
-    draw(layout(0, "J"), { goal: true, lines: true, labels: true }); badge("テスト2の例（J-consistent）");
-    $("actions").innerHTML = `
-      <div class="q">
-        <p><b>テスト2</b>　J と Y のお尻は別々の場所を向いていました。三角形（グローバル）で考えると、正しいゴールはどちらか一方の先だけです。</p>
-        <p><b>ハトの結果</b>　Jの先が正しいとき（J-consistent）はJの先を、Yの先が正しいとき（Y-consistent）はYの先を、多く選んだ。</p>
-        <p>→ ハトはローカルな手がかりだけでなく、<b>グローバルな手がかりもちゃんと使える</b>。空間認知では、手がかりを柔軟に使い分けることができる。</p>
-      </div>
-      <div class="think"><b>考えてみよう</b><ol>
-        <li>あなたはテスト2で、どちらの手がかりを使っていましたか？ 訓練中、ゴールの場所をどんなルールで覚えていたか思い出してみよう。</li>
-        <li>テスト1で初めて見る角度でも正解できたのはなぜだろう？</li>
-        <li>ドングリを埋めたリスにとって、グローバルな手がかりとローカルな手がかりの両方を使えると、どんな得があるだろう？</li></ol></div>
-      <p class="note">※ 実際の実験では、ハトがタッチモニター上の J・Y の形のランドマークを手がかりに、見えないゴール（薄い灰色の点）をつつく訓練を受けました。このアプリは手続きを簡単にしたもので、回数・配置・図形は実験と同じではありません。</p>`;
-    $("next").disabled = true; $("next").textContent = "おわり";
+    $("next").hidden = true;   // ここで終わり（「次へ」は出さない）
   }},
 ];
 
@@ -278,7 +262,7 @@ let cur = 0;
 function render() {
   stopAll();
   $("progress").innerHTML = PARTS.map((p, i) => `<div class="${i < STEPS[cur].part ? "done" : i === STEPS[cur].part ? "now" : ""}">${p}</div>`).join("");
-  $("ans").hidden = true; $("actions").innerHTML = ""; $("next").disabled = true; $("next").textContent = "次へ"; $("back").disabled = cur === 0;
+  $("ans").hidden = true; $("actions").innerHTML = ""; $("next").disabled = true; $("next").hidden = false; $("next").textContent = "次へ"; $("back").disabled = cur === 0;
   STEPS[cur].run();
 }
 $("next").addEventListener("click", () => { if (cur < STEPS.length - 1) { cur++; render(); scrollTo({ top: 0, behavior: "smooth" }); } });
