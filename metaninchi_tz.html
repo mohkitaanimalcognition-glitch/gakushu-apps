@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>メタ認知ラボ</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;700&family=Zen+Maru+Gothic:wght@700;900&display=swap">
+<style>
+/* Layout: one narrow column, one question per screen, the dot box is the hero of every trial */
+:root{
+  --bg:#f3f5f7; --panel:#ffffff; --ink:#1d2733; --muted:#5d6b7a; --line:#d5dde5;
+  --sea:#1f6f8b; --sea-soft:#dcedf3; --more:#c2410c; --less:#2563eb; --pass:#7c3aed; --ok:#15803d; --ng:#b91c1c;
+  --dot:#1d2733; --box:#fbfcfd;
+  --f-display:"Zen Maru Gothic","Hiragino Maru Gothic ProN","Yu Gothic",sans-serif;
+  --f-body:"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f1720; --panel:#16212c; --ink:#e6edf3; --muted:#9fb0c0; --line:#2b3a49;
+  --sea:#5fb3cf; --sea-soft:#163240; --more:#fb923c; --less:#60a5fa; --pass:#a78bfa; --ok:#4ade80; --ng:#f87171;
+  --dot:#e6edf3; --box:#0c131a; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f1720; --panel:#16212c; --ink:#e6edf3; --muted:#9fb0c0; --line:#2b3a49;
+  --sea:#5fb3cf; --sea-soft:#163240; --more:#fb923c; --less:#60a5fa; --pass:#a78bfa; --ok:#4ade80; --ng:#f87171;
+  --dot:#e6edf3; --box:#0c131a; color-scheme:dark}
+html,body{background:var(--bg);color:var(--ink)}
+body{font-family:var(--f-body);font-size:16px;line-height:1.75;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 40px}
+.wrap{max-width:640px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+header{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font-family:var(--f-display);font-weight:900;font-size:1.6rem;margin:0;letter-spacing:.02em}
+h2{font-family:var(--f-display);font-size:1.25rem;margin:0;text-wrap:balance}
+.step{font-size:.8rem;color:var(--muted);letter-spacing:.08em}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:14px}
+p{margin:0}
+.muted{color:var(--muted);font-size:.9rem}
+.boxwrap{display:flex;justify-content:center}
+canvas{width:min(100%,300px);aspect-ratio:1;background:var(--box);border:2px solid var(--line);border-radius:10px;display:block}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btns.three{grid-template-columns:1fr 1fr 1fr}
+button{font:inherit;font-weight:700;border-radius:12px;border:2px solid transparent;padding:14px 10px;cursor:pointer;min-height:56px}
+button:focus-visible{outline:3px solid var(--sea);outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+.b-more{background:var(--more);color:#fff}
+.b-less{background:var(--less);color:#fff}
+.b-pass{background:var(--pass);color:#fff}
+.b-main{background:var(--sea);color:#fff;width:100%}
+.b-ghost{background:transparent;color:var(--sea);border-color:var(--sea)}
+.hud{display:flex;justify-content:space-between;font-variant-numeric:tabular-nums;font-size:.9rem;color:var(--muted)}
+.score{font-weight:700;color:var(--ink)}
+.fb{min-height:1.8em;text-align:center;font-weight:700}
+.fb.ok{color:var(--ok)} .fb.ng{color:var(--ng)} .fb.pass{color:var(--pass)}
+.rule{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;align-items:center}
+.chip{display:inline-block;padding:2px 10px;border-radius:999px;color:#fff;font-weight:700;font-size:.85rem;text-align:center}
+.chip.more{background:var(--more)} .chip.less{background:var(--less)} .chip.pass{background:var(--pass)}
+.big{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.num{background:var(--sea-soft);border-radius:12px;padding:14px;text-align:center}
+.num b{display:block;font-family:var(--f-display);font-size:2.2rem;line-height:1.2;font-variant-numeric:tabular-nums}
+.num span{font-size:.85rem;color:var(--muted)}
+.chart{overflow-x:auto}
+svg text{fill:var(--muted);font-family:var(--f-body)}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:.9rem}
+th,td{border-bottom:1px solid var(--line);padding:6px 4px;text-align:center}
+.key{font-family:var(--f-display);font-size:1.6rem;text-align:center;letter-spacing:.1em;background:var(--sea-soft);border-radius:12px;padding:10px}
+ol,ul{margin:0;padding-left:1.4em}
+.choices{display:flex;flex-direction:column;gap:8px}
+.choices button{background:var(--panel);color:var(--ink);border-color:var(--line);text-align:left;min-height:48px}
+.choices button.sel{border-color:var(--sea);background:var(--sea-soft)}
+.progress{height:6px;background:var(--line);border-radius:3px;overflow:hidden}
+.progress i{display:block;height:100%;background:var(--sea);width:0}
+@media (prefers-reduced-motion:no-preference){.progress i{transition:width .2s}}
+</style>
+<style>*,*::before,*::after{box-sizing:border-box}body{margin:0}[hidden]{display:none!important}</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header><h1>メタ認知ラボ</h1><span class="step" id="stepLabel">はじめに</span></header>
+  <div class="progress" aria-hidden="true"><i id="bar"></i></div>
+  <main id="app" class="card"></main>
+  <p class="muted">※ Smith et al. (1995) のハンドウイルカの実験を、音のかわりに「点の数」で簡単にしたものです。試行数や判断の基準は実験と同じではありません。</p>
+</div>
+
+<script>
+const STD=200;                       // 「多い」はいつもちょうど200個（イルカの2100Hzにあたる）
+const LEVELS=[110,140,170,185,195];  // 「少ない」側の点の数（イルカの1200〜2099Hzにあたる）
+const SHOW_MS=900;
+const app=document.getElementById('app'), bar=document.getElementById('bar'), stepLabel=document.getElementById('stepLabel');
+let rng=mulberry(20261203);
+function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function css(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim()}
+function draw(cv,n){
+  const dpr=window.devicePixelRatio||1, s=300;
+  cv.width=s*dpr;cv.height=s*dpr;const c=cv.getContext('2d');c.scale(dpr,dpr);
+  c.clearRect(0,0,s,s);c.fillStyle=css('--dot');
+  for(let i=0;i<n;i++){const x=8+rng()*(s-16),y=8+rng()*(s-16);c.beginPath();c.arc(x,y,2.6,0,Math.PI*2);c.fill()}
+}
+function blank(cv){const c=cv.getContext('2d');c.clearRect(0,0,cv.width,cv.height)}
+const S={predict:null,practice:[],test:[],score:0};
+
+function setStep(label,frac){stepLabel.textContent=label;bar.style.width=(frac*100)+'%'}
+
+function intro(){
+  setStep('はじめに',0);
+  app.innerHTML=`
+   <h2>イルカと同じ課題に挑戦しよう</h2>
+   <p>箱の中に点が一瞬だけ出ます。点の数が<b>ちょうど200個</b>なら「多い」、<b>200個より少なければ</b>「少ない」を押してください。</p>
+   <div class="rule">
+     <span class="chip more">多い</span><span>ちょうど200個（イルカの課題では 2100Hz の音）</span>
+     <span class="chip less">少ない</span><span>110〜195個（イルカの課題では 1200〜2099Hz の音）</span>
+   </div>
+   <p class="muted">まず練習を10回やります。正解は +1点、まちがいは −2点です。</p>
+   <button class="b-main" id="go">練習をはじめる</button>`;
+  document.getElementById('go').onclick=()=>runBlock('practice');
+}
+
+function trialList(kind){
+  if(kind==='practice') return shuffle([STD,STD,STD,STD,STD,110,110,120,130,140]);
+  const t=[];for(let i=0;i<10;i++)t.push(STD);LEVELS.forEach(l=>{for(let i=0;i<4;i++)t.push(l)});return shuffle(t);
+}
+
+function runBlock(kind){
+  const list=trialList(kind), isTest=kind==='test';
+  let i=0;
+  app.innerHTML=`
+    <div class="hud"><span id="cnt"></span><span>得点 <span class="score" id="sc">${S.score}</span></span></div>
+    <div class="boxwrap"><canvas id="cv" width="300" height="300" aria-label="点の箱"></canvas></div>
+    <div class="fb" id="fb" aria-live="polite"></div>
+    <div class="btns ${isTest?'three':''}">
+      <button class="b-less" id="bl">少ない</button>
+      ${isTest?'<button class="b-pass" id="bp">パス</button>':''}
+      <button class="b-more" id="bm">多い</button>
+    </div>
+    ${isTest?'<p class="muted">パス：0点。次の問題にすすみます（まちがいの −2点はありません）。</p>':''}`;
+  const cv=document.getElementById('cv'), fb=document.getElementById('fb'), cnt=document.getElementById('cnt'), sc=document.getElementById('sc');
+  const btns=[...app.querySelectorAll('.btns button')];
+  function next(){
+    if(i>=list.length){ return kind==='practice'?afterPractice():results(); }
+    const n=list[i];
+    cnt.textContent=(isTest?'テスト ':'練習 ')+(i+1)+' / '+list.length;
+    setStep(isTest?'テスト':'練習',isTest?0.35+0.45*(i/list.length):0.05+0.2*(i/list.length));
+    fb.textContent='';fb.className='fb';
+    btns.forEach(b=>b.disabled=true);
+    draw(cv,n);
+    setTimeout(()=>{blank(cv);btns.forEach(b=>b.disabled=false)},SHOW_MS);
+    btns.forEach(b=>b.onclick=()=>answer(n,b.id==='bm'?'more':b.id==='bl'?'less':'pass'));
+  }
+  function answer(n,r){
+    btns.forEach(b=>b.disabled=true);
+    const truth=n===STD?'more':'less';
+    let msg,cls,wait=700;
+    if(r==='pass'){msg='パスしました（0点）';cls='pass'}
+    else if(r===truth){S.score+=1;msg='正解！ +1点';cls='ok'}
+    else{S.score-=2;msg='まちがい −2点';cls='ng';wait=1500}
+    fb.textContent=msg;fb.className="fb "+cls;
+    sc.textContent=S.score;
+    S[kind].push({n,r,truth});
+    i++;setTimeout(next,wait);
+  }
+  next();
+}
+
+function afterPractice(){
+  setStep('予想',0.27);
+  const opts=[
+    ['near','200個に近いとき（185個や195個）にパスが増える'],
+    ['far','200個から遠いとき（110個や140個）にパスが増える'],
+    ['flat','点の数に関係なく、だいたい同じくらいパスする']];
+  app.innerHTML=`
+   <h2>ここから「パス」が使えます</h2>
+   <p>テストでは、<span class="chip pass">パス</span> ボタンが増えます。パスは0点ですが、まちがえたときの −2点をさけられます。イルカの実験の「逃げ」の取っ手と同じです。</p>
+   <p><b>予想してみよう：</b>あなたはどんなときにパスを使うと思いますか？</p>
+   <div class="choices" id="ch">${opts.map(o=>`<button data-k="${o[0]}">${o[1]}</button>`).join('')}</div>
+   <button class="b-main" id="go" disabled>テストをはじめる（30回）</button>`;
+  const go=document.getElementById('go');
+  app.querySelectorAll('#ch button').forEach(b=>b.onclick=()=>{app.querySelectorAll('#ch button').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');S.predict=b.dataset.k;go.disabled=false});
+  go.onclick=()=>runBlock('test');
+}
+
+function stats(){
+  const lv=[...LEVELS,STD].map(n=>{
+    const t=S.test.filter(x=>x.n===n);const k=r=>t.filter(x=>x.r===r).length;
+    return {n,total:t.length,more:k('more'),less:k('less'),pass:k('pass')};
+  });
+  const answered=S.test.filter(x=>x.r!=='pass');
+  const correct=answered.filter(x=>x.r===x.truth).length;
+  const passN=S.test.filter(x=>x.r==='pass').length;
+  return {lv,passRate:Math.round(passN/S.test.length*100),acc:answered.length?Math.round(correct/answered.length*100):0,passN,answered:answered.length,correct};
+}
+
+function chartSVG(lv){
+  const W=560,H=300,L=48,R=16,T=16,B=48;
+  const xs=lv.map(d=>d.n), x=n=>L+20+xs.indexOf(n)/(xs.length-1)*(W-L-R-40), y=p=>T+(1-p/100)*(H-T-B);
+  let g='';
+  [0,25,50,75,100].forEach(p=>{g+=`<line x1="${L}" x2="${W-R}" y1="${y(p)}" y2="${y(p)}" stroke="var(--line)"/><text x="${L-8}" y="${y(p)+4}" text-anchor="end" font-size="15">${p}%</text>`});
+  xs.forEach(n=>{g+=`<text x="${x(n)}" y="${H-B+18}" text-anchor="middle" font-size="15">${n}</text>`});
+  g+=`<text x="${(L+W-R)/2}" y="${H-8}" text-anchor="middle" font-size="15">点の数（200 が「多い」）</text>`;
+  const series=[['more','--more','多い'],['less','--less','少ない'],['pass','--pass','パス']];
+  series.forEach(([k,c])=>{
+    const pts=lv.map(d=>[x(d.n),y(d.total?d[k]/d.total*100:0)]);
+    g+=`<polyline fill="none" stroke="var(${c})" stroke-width="3" points="${pts.map(p=>p.join(',')).join(' ')}"/>`;
+    pts.forEach(p=>g+=`<circle cx="${p[0]}" cy="${p[1]}" r="4.5" fill="var(${c})"/>`);
+  });
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="点の数ごとの反応の割合">${g}</svg>`;
+}
+
+function results(){
+  setStep('結果',0.85);
+  const st=stats();
+  const nearPass=st.lv.filter(d=>d.n>=185&&d.n<STD).reduce((a,d)=>a+d.pass,0)/8*100;
+  const farPass=st.lv.filter(d=>d.n<=140).reduce((a,d)=>a+d.pass,0)/8*100;
+  const pmap={near:'200個に近いときにパスが増える',far:'200個から遠いときにパスが増える',flat:'点の数に関係なく同じくらい'};
+  const text=`メタ認知ラボの結果\nパスを使った割合：${st.passRate}%（${st.passN}/30回）\nパス以外の正答率：${st.acc}%（${st.correct}/${st.answered}回）\n`+st.lv.map(d=>`${d.n}個：多い${d.more} 少ない${d.less} パス${d.pass}`).join('\n')+`\n予想：${pmap[S.predict]||'未回答'}`;
+  app.innerHTML=`
+   <h2>あなたの結果</h2>
+   <div class="big">
+     <div class="num"><b>${st.passRate}%</b><span>パスを使った割合</span></div>
+     <div class="num"><b>${st.acc}%</b><span>パス以外の正答率</span></div>
+   </div>
+   
+   <div class="rule"><span class="chip more">多い</span><span>「多い」を押した割合</span><span class="chip less">少ない</span><span>「少ない」を押した割合</span><span class="chip pass">パス</span><span>パスを押した割合</span></div>
+   <div class="chart">${chartSVG(st.lv)}</div>
+   <div style="overflow-x:auto"><table>
+     <tr><th>点の数</th><th>多い</th><th>少ない</th><th>パス</th></tr>
+     ${st.lv.map(d=>`<tr><td>${d.n}</td><td>${d.more}</td><td>${d.less}</td><td>${d.pass}</td></tr>`).join('')}
+   </table></div>
+   <p>パスを使った割合：200個に近い問題（185・195個）で <b>${Math.round(nearPass)}%</b>、遠い問題（110・140個）で <b>${Math.round(farPass)}%</b>。あなたの予想は「${pmap[S.predict]||'未回答'}」でした。</p>
+   <label class="muted" for="copy">課題に貼りつける用</label>
+   <textarea id="copy" rows="6" readonly style="width:100%;font:inherit;font-size:.85rem;border:1px solid var(--line);border-radius:8px;background:var(--box);color:var(--ink);padding:8px;box-sizing:border-box">${text}</textarea>
+   <button class="b-ghost" id="cp">結果をコピー</button>
+   <button class="b-main" id="go">種あかしへ</button>`;
+  document.getElementById('cp').onclick=async()=>{const ta=document.getElementById('copy');try{await navigator.clipboard.writeText(ta.value);document.getElementById('cp').textContent='コピーしました'}catch(e){ta.select()}};
+  document.getElementById('go').onclick=reveal;
+}
+
+function reveal(){
+  setStep('種あかし',1);
+  app.innerHTML=`
+   <h2>イルカもヒトも「自信がない」ときにパスする</h2>
+   <p>Smith et al. (1995) のハンドウイルカは、2100Hz と、それにとても近い音（判断がむずかしい音）のときに「逃げ」の取っ手をよく使いました。ヒトの参加者もほとんど同じグラフになり、理由を聞くと「確信がなかったから」と答えました。</p>
+   <p>自分の判断に<b>自信があるかどうか</b>を自分で知ること、これが <b>メタ認知</b> です。あなたのグラフでも、パス（紫の線）が200個の近くで高くなっていれば、イルカと同じパターンです。</p>
+   <p class="muted">ただし、「この範囲の数ならパスする」というルールを覚えただけでも、同じグラフになります。だから、この実験だけではイルカがメタ認知をもつとは言い切れません（スライドの「メタ認知以外の説明」）。</p>
+   <h2>考えてみよう</h2>
+   <ol>
+     <li>あなたがパスを押したとき、頭の中ではどんなことが起きていましたか。</li>
+     <li>ふだんの生活で「わかっていないことが、わかっている」場面を1つ挙げてください。</li>
+     <li>イルカが「自信がない」からではなく、ほかの理由でパスしているとしたら、どんな理由が考えられますか。</li>
+   </ol>
+   <p class="muted">課題に入力するキー</p>
+   <div class="key">かくしんど</div>
+   <button class="b-ghost" id="again">もう一度やる</button>`;
+  document.getElementById('again').onclick=()=>{S.practice=[];S.test=[];S.score=0;S.predict=null;rng=mulberry(Date.now()|0);intro()};
+}
+intro();
+</script>
+</body>
+</html>
